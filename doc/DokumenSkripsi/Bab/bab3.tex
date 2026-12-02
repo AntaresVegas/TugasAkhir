@@ -4,310 +4,175 @@
 
 \section{Analisis Masalah}
 \label{sec:analisis-masalah}
-Bagian ini menguraikan permasalahan yang melatarbelakangi sistem, mencakup penelusuran halaman melalui \textit{web crawling}, struktur HTML dan DOM, pemodelan tautan ant halaman, serta kebutuhan visualisasi peta situs dan graf DOM.
+Analisis berfokus pada pemetaan hubungan tautan antarhalaman dalam satu hostname serta pengendalian penggandaan navigasi bersama pada elemen \texttt{<header>} dan \texttt{<footer>}. DOM digunakan oleh Jsoup untuk membaca dokumen HTML dan memilih elemen tautan. Landasan analisis meliputi HTML/DOM, graf berarah berbobot, BFS, web crawling, rekayasa kebutuhan, kualitas perangkat lunak, UML, dan arsitektur sistem pada Bab~\ref{chap:teori}.
 
-\subsection{Analisis Struktur HTML}
-Halaman web tersusun dari elemen-elemen HTML yang memiliki fungsi berbeda, seperti judul, paragraf, tautan, gambar, tabel, dan formulir. Setiap elemen tersebut ditandai menggunakan \textit{tag} dan dapat memiliki atribut sebagai informasi tambahan. Permasalahan muncul ketika struktur HTML yang dianalisis memiliki jumlah elemen yang banyak, susunan yang saling bersarang, serta atribut yang beragam. Kondisi tersebut membuat pembacaan struktur halaman secara manual menjadi kurang efektif karena hubungan antar elemen tidak selalu mudah terlihat dari kode HTML mentah.
+\subsection{Relasi Antarahalaman dan Navigasi Bersama}
+Satu halaman hanya memperlihatkan tautan yang berasal dari halaman itu, sehingga pemetaan hubungan lintas halaman memerlukan crawling dari URL awal. Perangkat lunak mengambil tautan internal dengan hostname yang sama, kemudian menggambarkan halaman sebagai simpul berlabel \textit{URL path} dan hyperlink sebagai sisi berarah dari sumber ke tujuan.
 
-Struktur HTML juga memiliki hubungan hierarkis antar elemen. Suatu elemen dapat menjadi induk bagi elemen lain, sedangkan elemen yang berada di dalamnya menjadi anak dari elemen tersebut. Hubungan ini penting karena menentukan bagaimana dokumen HTML dibentuk menjadi DOM. Jika struktur tersebut hanya dilihat dalam bentuk teks, pengguna perlu menelusuri pasangan \textit{tag} pembuka dan penutup secara berulang untuk mengetahui letak suatu elemen, kedalaman elemen, serta hubungan \textit{parent-child} antar elemen.
+Tautan pada \texttt{header} dan \texttt{footer} dapat berulang di berbagai halaman. Jika setiap kemunculan diperlakukan sebagai tautan isi dari halaman yang sedang diproses, graf akan mencampurkan navigasi bersama dengan relasi khusus isi. Karena itu, sistem menggunakan simpul sumber khusus \texttt{header} dan \texttt{footer}. Dalam satu proses crawling, setiap path tujuan pada masing-masing bagian tersebut dicatat paling banyak satu kali. Tautan isi tetap dicatat dari simpul halaman asal; kemunculan berulang dengan pasangan sumber-tujuan sama menambah bobot sisi.
 
-Berdasarkan permasalahan tersebut, diperlukan proses analisis yang dapat mengubah dokumen HTML menjadi representasi yang lebih mudah dipahami. Elemen HTML perlu dipetakan sebagai \textit{node}, sedangkan hubungan antar elemen perlu dipetakan sebagai \textit{edge}. Dengan pemetaan tersebut, struktur DOM halaman web dapat dianalisis sebagai bentuk graf atau \textit{tree} sehingga hubungan antar elemen dapat terlihat lebih jelas.
+Pengguna menentukan batas kedalaman crawling dan maksimum halaman melalui CLI. URL baru hanya dijadwalkan jika memenuhi kedua batas. Tautan yang ditemukan pada halaman yang sedang diproses tetap dapat menjadi sisi dan simpul tujuan pada graf meskipun URL tujuan tidak dijadwalkan.
 
-Analisis pada penelitian ini berfokus pada bagaimana struktur HTML diproses menjadi DOM, kemudian direpresentasikan dalam bentuk graf berarah. Representasi ini membantu pengguna memahami susunan elemen, melihat hubungan hierarkis antar elemen, serta menelusuri struktur DOM menggunakan pendekatan \textit{traversal}. Dengan demikian, proses analisis tidak hanya melihat isi dokumen HTML, tetapi juga memperhatikan relasi struktural yang terbentuk di dalam halaman web.
+\subsection{Pengambilan HTML dan Ekstraksi Hyperlink}
+Jsoup mengambil URL yang diproses melalui \texttt{Jsoup.connect(url).get()} dan mem-parsing respons menjadi objek \texttt{Document}. Selektor \texttt{header a[href]} dan \texttt{footer a[href]} mengambil tautan di dalam elemen navigasi. Setelah kedua elemen dihapus dari dokumen, selektor \texttt{a[href]} mengambil tautan isi. Jsoup menyelesaikan URL relatif melalui \texttt{absUrl("href")}; crawler kemudian memeriksa hostname dan melakukan normalisasi sebelum mencatat tautan.
 
-\subsection{Analisis Pembentukan DOM}
-Dokumen HTML yang diperoleh dari suatu situs web tidak dapat langsung divisualisasikan sebagai graf karena masih berbentuk teks berisi kumpulan \textit{tag}, atribut, dan konten. Agar struktur halaman dapat dianalisis oleh sistem, dokumen HTML perlu diproses terlebih dahulu menjadi DOM. DOM merepresentasikan dokumen sebagai susunan objek yang memiliki hubungan hierarkis sehingga setiap elemen dapat diakses sebagai bagian dari struktur yang lebih teratur.
+Normalisasi menghapus fragmen mulai tanda \texttt{\#}, kueri mulai tanda \texttt{?}, dan garis miring terakhir pada URL. Path kosong direpresentasikan sebagai \texttt{/}. Label simpul tidak memuat skema atau hostname, sehingga URL berbeda yang memiliki path sama dapat digabungkan menjadi satu simpul. Tautan tanpa tujuan HTTP, tautan di luar hostname, serta tujuan dengan ekstensi \texttt{pdf}, \texttt{jpg}, \texttt{jpeg}, \texttt{png}, \texttt{gif}, \texttt{zip}, \texttt{rar}, \texttt{doc}, \texttt{docx}, \texttt{xls}, atau \texttt{xlsx} dilewati.
 
-Permasalahan dalam pembentukan DOM adalah tidak semua dokumen HTML memiliki susunan yang sederhana dan rapi. Halaman web dapat memiliki elemen yang sangat banyak, elemen kosong, atribut yang beragam, serta elemen yang saling bersarang pada tingkat kedalaman berbeda. Selain itu, halaman web yang diambil dari URL tertentu juga dapat memiliki struktur yang berbeda-beda antara satu situs dengan situs lainnya. Oleh karena itu, sistem membutuhkan proses \textit{parsing} yang mampu membaca dokumen HTML dan membentuk struktur DOM secara konsisten.
+Perbedaan perlakuan bobot mengikuti kode. Tautan isi berulang menambah bobot sisi untuk pasangan ID sumber-tujuan yang sama. Untuk tautan \texttt{header} dan \texttt{footer}, himpunan target terpisah mencegah path tujuan yang sama dicatat kembali pada bagian terkait selama proses yang sama; bobot sisi navigasi bersama karena itu tidak mewakili jumlah kemunculannya di semua halaman.
 
-Pada sistem yang diusulkan, Jsoup dimanfaatkan untuk mengambil sekaligus mengonversi HTML menjadi struktur DOM. URL yang telah lolos validasi diberikan kepada Jsoup melalui metode \texttt{connect(url)}, kemudian metode \texttt{get()} digunakan untuk mengirim permintaan, mengambil respons HTML, dan melakukan \textit{parsing}. Hasil proses tersebut berupa objek \texttt{Document} yang menjadi akar struktur DOM. Dengan demikian, sistem tidak perlu memisahkan proses pengambilan HTML dan pembentukan DOM secara manual karena keduanya dapat dilakukan melalui pemanggilan \texttt{Jsoup.connect(url).get()}.
+\subsection{BFS dan Batas Crawling}
+Dibandingkan DFS, BFS lebih sesuai karena antrean FIFO memprioritaskan URL yang lebih dekat dengan halaman awal, sehingga batas \texttt{maxPages} mengutamakan cakupan halaman tingkat awal. Dalam BFS, kedalaman saat URL pertama kali ditemukan menunjukkan jarak klik terpendek, yaitu jumlah tautan yang perlu diikuti dari halaman awal untuk mencapai halaman tersebut. \texttt{maxDepth} dan \texttt{maxPages} membatasi URL yang dijadwalkan, tetapi tautan ke URL yang tidak dijadwalkan tetap dapat direpresentasikan sebagai simpul dan sisi graf.
 
-Objek \texttt{Document} selanjutnya digunakan untuk mengakses elemen-elemen HTML secara hierarkis. Sistem memulai penelusuran dari elemen akar, mengambil nama \textit{tag} melalui metode \texttt{tagName()}, dan memperoleh elemen anak melalui metode \texttt{children()}. Penggunaan \texttt{children()} membuat penelusuran hanya memproses elemen HTML, sehingga \textit{text node} dan \textit{comment node} tidak dimasukkan sebagai simpul graf. Untuk setiap elemen anak yang ditemukan, sistem mempertahankan referensi elemen induknya agar relasi \textit{parent-child} dapat dibentuk sebagai \textit{edge}. Apabila proses koneksi atau \textit{parsing} gagal, sistem menangkap kesalahan tersebut dan menampilkan pesan kepada pengguna.
+\subsection{Peta Situs sebagai Graf Berarah Berbobot}
+\label{sec:peta-situs}
+Peta situs dimodelkan sebagai graf berarah berbobot $G=(V,E,w)$. Himpunan $V$ memuat path halaman dan simpul khusus \texttt{header} serta \texttt{footer}. Sisi $(u,v)$ menunjukkan hyperlink dari sumber $u$ menuju tujuan $v$, sedangkan $w(u,v)$ menyatakan bobot pasangan tersebut. Arah sisi diperhitungkan: sisi $(u,v)$ berbeda dari sisi $(v,u)$.
 
-DOM yang dibentuk oleh Jsoup merepresentasikan HTML yang diterima dari respons server. Jsoup tidak mengeksekusi JavaScript pada halaman, sehingga elemen yang baru dibuat atau diubah oleh JavaScript setelah halaman ditampilkan pada peramban tidak termasuk dalam struktur DOM yang diproses oleh sistem.
+\texttt{GraphModel} menyimpan daftar simpul dan sisi. Simpul dengan label sama tidak ditambahkan kembali. Ketika sisi baru memiliki ID sumber dan tujuan yang sama dengan sisi dalam model, bobot sisi yang telah ada dinaikkan; jika tidak, sisi baru dengan bobot awal satu ditambahkan. Jumlah sisi yang ditampilkan merupakan jumlah pasangan sumber-tujuan unik, bukan jumlah semua kemunculan hyperlink.
 
-Dalam penelitian ini, pembentukan DOM menjadi tahap penting karena hasil dari proses tersebut menjadi dasar untuk membangun graf. Apabila elemen dan hubungan antar elemen tidak terbaca dengan benar, maka graf yang dihasilkan juga tidak dapat menggambarkan struktur DOM halaman web secara tepat. Dengan demikian, sistem perlu memastikan bahwa elemen-elemen pada DOM dapat dikenali dan relasi antar elemen dapat dipertahankan sebelum masuk ke tahap pemetaan graf.
-
-\subsection{Analisis Representasi DOM sebagai Graf}
-Struktur DOM memiliki karakteristik yang menyerupai \textit{tree} karena elemen-elemen di dalamnya tersusun secara hierarkis dari elemen akar menuju elemen turunan. Meskipun demikian, dalam bentuk DOM biasa, hubungan tersebut belum tentu mudah dipahami oleh pengguna. Oleh karena itu, diperlukan representasi graf untuk menampilkan hubungan antar elemen secara visual.
-
-Pada representasi graf, setiap elemen HTML dipandang sebagai \textit{node}, sedangkan hubungan \textit{parent-child} antar elemen dipandang sebagai \textit{edge}. Arah \textit{edge} menunjukkan hubungan dari elemen induk menuju elemen anak. Dengan cara ini, struktur DOM dapat dianalisis sebagai graf berarah yang memperlihatkan susunan elemen secara lebih jelas dibandingkan tampilan kode HTML mentah.
-
-Permasalahan yang perlu diperhatikan dalam representasi ini adalah bagaimana sistem menentukan elemen mana saja yang akan dijadikan \textit{node}, bagaimana hubungan antar elemen dibentuk menjadi \textit{edge}, dan bagaimana penamaan \textit{node} dilakukan agar hasil graf tetap mudah dibaca. Jika halaman web memiliki banyak elemen dengan nama \textit{tag} yang sama, sistem perlu tetap membedakan setiap \textit{node} agar hubungan antar elemen tidak tertukar.
-
-\subsection{Analisis Traversal DOM}
-Setelah struktur DOM terbentuk, sistem perlu menelusuri seluruh elemen agar setiap elemen dapat dipetakan ke dalam graf. Proses penelusuran ini tidak dapat dilakukan secara acak karena DOM memiliki susunan hierarkis. Jika penelusuran tidak dilakukan secara sistematis, terdapat kemungkinan elemen tertentu terlewat atau hubungan antar elemen tidak terbentuk dengan benar.
-
-Metode \textit{Depth-First Search} (DFS) sesuai digunakan karena pola kerjanya mengikuti struktur hierarkis DOM. DFS menelusuri elemen dari \textit{node} induk menuju \textit{node} anak hingga mencapai elemen terdalam, kemudian kembali ke elemen sebelumnya untuk melanjutkan penelusuran pada cabang lain. Dengan pola tersebut, sistem dapat membaca struktur DOM dari akar hingga seluruh elemen turunannya secara teratur.
-
-Dalam konteks perangkat lunak yang dikembangkan, DFS digunakan untuk membantu proses pembentukan daftar \textit{node} dan \textit{edge}. Setiap kali elemen ditemukan, elemen tersebut dapat dicatat sebagai \textit{node}. Ketika elemen tersebut memiliki hubungan dengan elemen induknya, hubungan tersebut dicatat sebagai \textit{edge}. Dengan demikian, proses \textit{traversal} menjadi dasar dalam menghasilkan representasi graf yang lengkap dan sesuai dengan struktur DOM.
-
-\subsection{Analisis FIFO dan LIFO}
-FIFO (\textit{First-In, First-Out}) berarti data yang dimasukkan lebih dahulu akan diambil lebih dahulu. Prinsip ini digunakan pada antrean. Dalam crawler, URL baru ditambahkan ke bagian belakang antrean dan URL yang akan diproses diambil dari bagian depan. Urutan tersebut menerapkan BFS, sehingga halaman yang ditemukan lebih awal dan berada pada tingkat yang lebih dekat dengan URL awal diproses terlebih dahulu.
-
-LIFO (\textit{Last-In, First-Out}) berarti data yang dimasukkan terakhir akan diambil lebih dahulu. Prinsip ini digunakan pada tumpukan. DFS dapat menggunakan tumpukan untuk menelusuri satu cabang sampai ke bagian terdalam sebelum kembali ke cabang lain. Jika DFS dilakukan secara rekursif, pemanggilan fungsi juga dikelola dengan tumpukan pemanggilan.
-
-Dalam perangkat lunak ini, FIFO digunakan untuk mengatur URL pada proses crawling situs, sedangkan DFS dengan prinsip LIFO digunakan untuk menelusuri elemen DOM sebagai keluaran pelengkap. Dengan demikian, FIFO dan LIFO menjelaskan urutan pengambilan data yang mendukung dua tujuan penelusuran yang berbeda~\cite{cormen:22:introalgo}.
-
-\subsection{Analisis Web Crawling dan Peta Situs}
-Crawling diperlukan karena satu URL hanya menunjukkan satu halaman, sedangkan tujuan penelitian adalah melihat hubungan halaman dalam satu situs. Crawler memulai dari URL awal, mengambil HTML, mencari tautan, lalu memasukkan tautan yang memenuhi aturan ke frontier untuk diproses. Agar proses memiliki akhir yang jelas, sistem membatasi kedalaman dan jumlah halaman serta hanya mengikuti URL HTTP atau HTTPS pada hostname yang sama. URL yang sudah ditemukan dicatat agar tautan melingkar tidak menyebabkan halaman diambil berulang kali~\cite{manning:08:introir}.
-
-Penelusuran halaman menggunakan BFS dengan frontier berupa antrean FIFO. URL yang ditemukan pada suatu halaman ditambahkan ke bagian belakang antrean, sedangkan URL yang diproses diambil dari bagian depan. Dengan urutan ini, halaman yang ditautkan langsung dari URL awal diproses sebelum halaman yang lebih dalam. Cara tersebut sesuai dengan tujuan perangkat lunak untuk menelusuri situs mulai dari satu halaman awal dan membantu menjaga cakupan tingkat awal saat jumlah halaman dibatasi~\cite{cormen:22:introalgo}.
-
-Tautan yang ditemukan tidak semuanya harus diikuti. Tautan eksternal, URL yang tidak didukung, halaman yang sudah tercatat, dan alamat di luar batas penelusuran tidak dimasukkan kembali ke frontier. Sebelum permintaan halaman dilakukan, aturan akses pada \texttt{robots.txt} dan jeda antarpengambilan perlu diperhatikan. Halaman yang gagal diakses dicatat bersama penyebabnya, sementara crawler dapat melanjutkan halaman lain yang masih menunggu.
-
-Pada peta situs, simpul halaman menggunakan \textit{URL path}, sedangkan sisi menunjukkan tautan dari halaman sumber menuju halaman tujuan. Bobot sisi menyatakan jumlah tautan dengan sumber dan tujuan yang sama. Tautan di area isi dicatat dari simpul halaman. Tautan di dalam elemen \texttt{header} atau \texttt{footer} dikelompokkan dari simpul khusus agar navigasi bersama yang berulang tidak membuat graf dipenuhi sisi yang sama. Hasil graf membantu pemeriksaan awal terhadap susunan tautan; rekomendasi tetap harus didukung pemeriksaan halaman terkait.
-
-\subsection{Analisis Kebutuhan Visualisasi}
-Tujuan perangkat lunak ini adalah menghasilkan peta situs dari tautan antarhalaman sebagai visualisasi utama dan, sebagai pelengkap, visualisasi graf DOM halaman web. Visualisasi dibutuhkan karena struktur DOM yang kompleks sulit dipahami apabila hanya ditampilkan dalam bentuk kode HTML atau daftar elemen. Melalui visualisasi graf, pengguna dapat melihat hubungan antar elemen, posisi elemen dalam hierarki, serta percabangan struktur halaman secara lebih mudah.
-
-Visualisasi yang dihasilkan perlu memperhatikan keterbacaan graf. Setiap \textit{node} harus memiliki label yang dapat menunjukkan elemen HTML yang direpresentasikan. Arah hubungan antar \textit{node} juga perlu ditampilkan dengan jelas agar pengguna dapat mengetahui elemen induk dan elemen anak. Selain itu, susunan graf perlu dibuat teratur agar struktur halaman tidak terlihat terlalu padat atau membingungkan.
-
-Proses perubahan DOM menjadi format DOT dilakukan berdasarkan hasil penelusuran DFS. Ketika sebuah elemen DOM pertama kali ditemukan, sistem memberikan ID unik kepada elemen tersebut, misalnya \texttt{node1}, kemudian menyimpan pasangan antara objek elemen dan ID yang diberikan. Nama \textit{tag} dari elemen digunakan sebagai nilai atribut \texttt{label}. Dengan pemisahan antara ID dan label, elemen-elemen yang memiliki nama \textit{tag} sama tetap dinyatakan sebagai simpul yang berbeda. Sebagai contoh, elemen \texttt{html} dengan ID \texttt{node1} ditulis sebagai deklarasi \texttt{node1 [label="html"];} pada format DOT.
-
-Setelah simpul induk dan simpul anak memiliki ID, hubungan langsung keduanya ditulis menggunakan operator panah. Apabila \texttt{node1} merupakan induk dari \texttt{node2}, hubungan tersebut dinyatakan sebagai \texttt{node1 -> node2;}. Setiap deklarasi simpul dan hubungan ditambahkan ke dalam blok graf yang diawali dengan kata kunci \texttt{digraph} dan diakhiri dengan kurung kurawal penutup. Karena arah sisi ditulis dari ID elemen induk menuju ID elemen anak, struktur DOT yang terbentuk tetap mempertahankan hierarki DOM hasil \textit{parsing}.
-
-Penyusunan DOT dapat dilakukan bersamaan dengan proses DFS. Sistem terlebih dahulu menambahkan deklarasi untuk elemen yang sedang dikunjungi, kemudian memproses setiap elemen anak, menambahkan deklarasi simpul anak, dan menuliskan \textit{edge} dari induk menuju anak. Apabila label memuat karakter khusus, seperti tanda kutip, garis miring terbalik, atau baris baru, karakter tersebut perlu melalui proses \textit{escaping} agar tidak merusak sintaks DOT. Hasil konversi dapat diperiksa dengan memastikan seluruh elemen memiliki ID unik, setiap relasi langsung \textit{parent-child} menghasilkan satu \textit{edge}, dan elemen akar tidak memiliki sisi masuk. Pada struktur pohon yang terhubung dengan $n$ simpul, jumlah sisi yang terbentuk seharusnya sebanyak $n-1$.
-
-Dalam penelitian ini, Graphviz digunakan untuk membantu proses visualisasi karena mampu membaca representasi graf dalam format DOT. Oleh karena itu, sistem perlu menghasilkan format DOT yang sesuai dengan struktur DOM yang telah dipetakan. Format tersebut kemudian digunakan untuk membuat visualisasi graf yang dapat diamati oleh pengguna.
+\subsection{Kebutuhan Visualisasi}
+Keluaran visualisasi utama adalah peta situs dalam format PNG yang dibuat Graphviz dari berkas DOT. Label simpul menunjukkan path halaman atau nama sumber navigasi, arah panah menunjukkan arah hyperlink, dan label bobot menunjukkan nilai sisi dalam model. Ringkasan jumlah simpul, jumlah sisi, dan rincian sisi beserta bobot juga ditampilkan pada terminal. Keterbacaan gambar bergantung pada ukuran graf dan panjang label; gambar tidak menggantikan verifikasi tautan pada halaman sumber.
 
 \section{Analisis Kebutuhan Sistem}
 \label{sec:analisis-kebutuhan-sistem}
 
-Analisis kebutuhan sistem dilakukan untuk menentukan fungsi yang harus dimiliki perangkat lunak serta batasan kualitasnya. Sistem berfokus pada crawling terbatas dari satu URL awal, pembentukan peta situs dari tautan antarhalaman, dan penyajian hasil graf. Proses pemetaan struktur DOM satu halaman tetap disediakan sebagai fungsi pelengkap. Dengan demikian, sistem menghasilkan dua jenis graf yang berbeda: graf situs merepresentasikan tautan antarhalaman, sedangkan graf DOM merepresentasikan hubungan \textit{parent-child} dalam satu halaman.
+\subsection{Kebutuhan Fungsional}
+Kebutuhan fungsional berikut menggambarkan fungsi perangkat lunak yang dianalisis dan menjadi dasar skenario pengujian.
+\begin{enumerate}
+    \item[\textbf{KF-01}] Sistem menerima URL awal, nama dasar berkas keluaran, kedalaman crawling, dan maksimum halaman melalui CLI.
+    \item[\textbf{KF-02}] Sistem memproses antrean URL dengan FIFO dan hanya menjadwalkan URL internal unik jika kedalaman tautan tidak melebihi batas serta jumlah URL unik yang dijadwalkan belum mencapai maksimum halaman.
+    \item[\textbf{KF-03}] Sistem mengambil dan mem-parsing halaman HTML menggunakan Jsoup serta mengekstrak tautan dengan atribut \texttt{href}.
+    \item[\textbf{KF-04}] Sistem menyaring tautan berdasarkan hostname, jenis URL, dan direktif \texttt{Disallow} yang terbaca dari \texttt{robots.txt}, serta menormalisasi kueri, fragmen, dan garis miring terakhir sebelum deduplikasi.
+    \item[\textbf{KF-05}] Sistem membedakan tautan isi dari tautan dalam \texttt{header} dan \texttt{footer}, lalu membentuk peta situs berarah berbobot.
+    \item[\textbf{KF-06}] Sistem menghasilkan berkas DOT dan meminta Graphviz merendernya menjadi PNG.
+    \item[\textbf{KF-07}] Sistem menampilkan ringkasan simpul, sisi, dan bobot pada terminal serta menangani kegagalan pemrosesan dengan pesan kesalahan.
+\end{enumerate}
 
 \subsection{Analisis Kasus Penggunaan dan Skenario}
-Analisis \textit{use case} digunakan untuk menggambarkan layanan sistem berdasarkan tujuan yang ingin dicapai oleh aktor. Aktor utama pada perangkat lunak ini adalah pengguna yang ingin melihat peta tautan suatu situs dan, jika diperlukan, memeriksa struktur DOM halaman tertentu. Jsoup dan Graphviz tidak diperlakukan sebagai aktor karena keduanya merupakan komponen internal yang digunakan oleh sistem untuk melakukan \textit{parsing} HTML dan menghasilkan visualisasi graf.
-
-Berdasarkan interaksi pengguna dengan sistem, terdapat tiga \textit{use case} utama, yaitu melakukan crawling dan membuat peta situs, membuat visualisasi graf DOM sebagai fungsi pelengkap, serta melihat detail hasil pemrosesan. Daftar \textit{use case} tersebut ditunjukkan pada Tabel~\ref{tab:use-case-sistem}. Gambar~\ref{fig:use-case-sistem} tetap menampilkan diagram fungsi visualisasi DOM yang sudah tersedia; alur crawling utama dijelaskan pada skenario UC-01.
+Aktor utama sistem adalah pengguna yang menjalankan crawler melalui CLI dan melihat hasil visualisasi. Gambar~\ref{fig:use-case-sistem} memperlihatkan enam use case: mengatur parameter crawling, menjalankan crawling, mengekstrak serta memisahkan tautan \texttt{header}/\texttt{footer}, membangun graf berarah berbobot, menghasilkan DOT dan gambar Graphviz, serta melihat visualisasi. Hubungan \texttt{<<include>>} dari UC-02 menuju UC-01, UC-03, UC-04, dan UC-05 menggambarkan bahwa proses crawling mencakup pengaturan parameter, ekstraksi tautan, pembentukan graf, dan pembuatan keluaran. Daftar use case dirangkum pada Tabel~\ref{tab:use-case-sistem}.
 
 \begin{table}[H]
     \centering
-    \caption{Daftar \textit{use case} sistem}
+    \caption{Daftar use case sistem}
     \label{tab:use-case-sistem}
-\begin{tabular}{|p{0.13\textwidth}|p{0.27\textwidth}|p{0.50\textwidth}|}
-    \hline
-    \textbf{ID} & \textbf{Nama \textit{Use Case}} & \textbf{Deskripsi} \\ \hline
-    UC-01 & Melakukan crawling dan membuat peta situs & Pengguna memasukkan URL awal, sistem menelusuri tautan internal dalam batas tertentu, lalu menampilkan peta situs. \\ \hline
-    UC-02 & Membuat visualisasi graf DOM & Pengguna memeriksa struktur elemen pada satu halaman sebagai pelengkap peta situs. \\ \hline
-    UC-03 & Melihat detail hasil pemrosesan & Pengguna melihat daftar simpul, sisi, bobot, dan representasi DOT dari hasil crawling atau graf DOM. \\ \hline
-\end{tabular}
+    \small
+    \begin{tabular}{|p{0.12\textwidth}|p{0.32\textwidth}|p{0.46\textwidth}|}
+        \hline
+        \textbf{ID} & \textbf{Nama use case} & \textbf{Deskripsi} \\ \hline
+        UC-01 & Mengatur parameter crawling & Pengguna memasukkan URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman melalui CLI. \\ \hline
+        UC-02 & Melakukan crawling dan membuat peta situs & Sistem menelusuri URL internal menggunakan antrean FIFO hingga antrean kosong atau batas maksimum halaman tercapai; batas kedalaman mencegah penjadwalan URL pada tingkat yang lebih jauh. \\ \hline
+        UC-03 & Mengekstrak dan memisahkan tautan & Sistem mengelompokkan tautan dari \texttt{header}, \texttt{footer}, dan isi halaman. \\ \hline
+        UC-04 & Membangun graf berarah berbobot & Sistem membentuk simpul path dan simpul navigasi bersama serta menggabungkan sisi sesuai aturan bobot. \\ \hline
+        UC-05 & Menghasilkan DOT dan gambar & Sistem menulis DOT dan menjalankan Graphviz untuk menghasilkan PNG. \\ \hline
+        UC-06 & Melihat hasil visualisasi & Pengguna membuka gambar PNG dan membaca ringkasan serta daftar sisi pada terminal. \\ \hline
+    \end{tabular}
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth]{../Gambar/UseCaseDiagram3.png}
-    \caption{Diagram \textit{use case} untuk fungsi visualisasi graf DOM}
+    \includegraphics[width=0.85\textwidth]{../Gambar/UseCaseDiagram4.png}
+    \caption{Diagram use case crawling dan pembuatan peta situs}
     \label{fig:use-case-sistem}
 \end{figure}
 
+Pada diagram, UC-01 mencantumkan URL awal serta batas kedalaman dan halaman, tetapi belum mencantumkan nama dasar berkas. Implementasi meminta keempat nilai tersebut melalui CLI. Jika gambar dimaksudkan untuk menggambarkan implementasi secara lengkap, label UC-01 perlu mencantumkan nama dasar berkas keluaran.
 
-
-\subsubsection{Skenario Kasus Penggunaan Crawling dan Membuat Peta Situs}
-Skenario UC-01 menjelaskan proses utama dari URL awal hingga visualisasi peta situs.
-
+Skenario utama UC-02 dirangkum sebagai berikut.
 \begin{longtable}{|p{0.23\textwidth}|p{0.67\textwidth}|}
-    \caption{Skenario UC-01 melakukan crawling dan membuat peta situs}\label{tab:skenario-uc01} \\
+    \caption{Skenario UC-02 melakukan crawling dan membuat peta situs}\label{tab:skenario-uc02-crawl} \\
     \hline
     \textbf{Bagian} & \textbf{Keterangan} \\ \hline
-    Nama \textit{use case} & Melakukan crawling dan membuat peta situs. \\ \hline
     Aktor & Pengguna. \\ \hline
-    Tujuan & Melihat hubungan tautan antarhalaman dalam batas crawling yang ditetapkan. \\ \hline
-    Prakondisi & Aplikasi dapat dijalankan dan koneksi jaringan tersedia. \\ \hline
-    Pemicu & Pengguna memasukkan URL awal dan menjalankan crawling. \\ \hline
+    Prakondisi & Aplikasi Java dan Graphviz tersedia; pengguna dapat mengakses situs uji. \\ \hline
+    Pemicu & Pengguna menjalankan aplikasi dan mengisi prompt CLI. \\ \hline
     Skenario utama &
     \begin{enumerate}[leftmargin=*, itemsep=0pt, topsep=0pt]
-        \item Sistem memvalidasi dan menormalisasi URL awal, lalu memasukkannya ke bagian belakang antrean frontier.
-        \item Sistem mengambil URL dari bagian depan antrean frontier dan memeriksa lingkup host, aturan \texttt{robots.txt}, dan batas crawling.
-        \item Jsoup mengambil dan mem-parsing halaman HTML yang dapat diakses.
-        \item Sistem mencatat halaman sebagai simpul dan mengekstrak tautan serta lokasinya pada isi, \texttt{header}, atau \texttt{footer}.
-        \item Sistem mencatat sisi, menjumlahkan bobot untuk pasangan sumber-tujuan yang sama, lalu menambahkan tautan internal yang memenuhi syarat ke bagian belakang antrean.
-        \item Langkah pengambilan dan pemrosesan diulangi sampai frontier kosong atau batas jumlah halaman/kedalaman tercapai.
-        \item DOT disusun dan Graphviz menghasilkan gambar peta situs untuk ditampilkan.
+        \item Pengguna memasukkan URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman melalui CLI.
+        \item \texttt{VisualizationController} membuat \texttt{DomTraversal} dengan nilai \texttt{maxDepth} dan \texttt{maxPages}, lalu memulai penelusuran.
+        \item \texttt{DomTraversal} mengambil aturan \texttt{Disallow} dari \texttt{robots.txt} pada alamat root berdasarkan skema dan hostname URL awal. Jika path URL awal dilarang, crawler menampilkan pesan dan tidak memproses halaman; jika diizinkan, crawler menambahkan simpul \texttt{header} dan \texttt{footer}, lalu memulai antrean FIFO.
+        \item Jsoup mengambil halaman. Sistem memproses tautan \texttt{header} dan \texttt{footer}, menghapus kedua elemen, kemudian memproses tautan isi.
+        \item Tautan yang lolos penyaringan direpresentasikan sebagai sisi; URL baru dimasukkan ke antrean jika kedalamannya tidak melampaui \texttt{maxDepth} dan jumlah URL unik yang telah dijadwalkan belum mencapai \texttt{maxPages}.
+        \item Setelah proses berakhir, \texttt{DotGenerator} menulis DOT dan \texttt{GraphVisualizer} menjalankan Graphviz untuk membuat PNG.
+        \item Sistem menampilkan ringkasan graf dan daftar sisi beserta bobotnya pada terminal.
     \end{enumerate} \\ \hline
-    Skenario alternatif & Jika halaman gagal diakses atau tidak dapat diproses, sistem mencatat URL dan penyebabnya, lalu melanjutkan URL lain jika masih tersedia. Jika URL awal tidak valid, proses dihentikan dengan pesan kesalahan. \\ \hline
-    Pascakondisi & Peta situs dan detail hasil crawling ditampilkan, atau sistem menampilkan pesan yang menjelaskan kegagalan proses. \\ \hline
-\end{longtable}
-
-\subsubsection{Skenario Kasus Penggunaan Membuat Visualisasi Graf DOM}
-Skenario UC-02 menjelaskan fungsi visualisasi DOM yang menjadi pelengkap peta situs. Skenario ini tetap dipertahankan agar struktur halaman tunggal dapat diperiksa.
-
-\begin{longtable}{|p{0.23\textwidth}|p{0.67\textwidth}|}
-    \caption{Skenario UC-02 membuat visualisasi graf DOM}\label{tab:skenario-uc02-dom} \\
-    \hline
-    \textbf{Bagian} & \textbf{Keterangan} \\ \hline
-    Nama \textit{use case} & Membuat visualisasi graf struktur DOM. \\ \hline
-    Aktor & Pengguna. \\ \hline
-    Tujuan & Memperoleh visualisasi graf yang merepresentasikan hubungan \textit{parent-child} pada DOM halaman web. \\ \hline
-    Prakondisi & Aplikasi dapat dijalankan dan perangkat memiliki koneksi untuk mengakses URL tujuan. \\ \hline
-    Pemicu & Pengguna memasukkan URL dan menjalankan proses visualisasi. \\ \hline
-    Skenario utama &
-    \begin{enumerate}[leftmargin=*, itemsep=0pt, topsep=0pt]
-        \item Pengguna memasukkan URL halaman web.
-        \item Sistem memvalidasi format URL.
-        \item Sistem mengambil dokumen HTML dari URL menggunakan Jsoup.
-        \item Sistem melakukan \textit{parsing} HTML menjadi struktur DOM.
-        \item Sistem menelusuri elemen DOM menggunakan DFS.
-        \item Sistem memberikan ID unik kepada setiap elemen dan membentuk relasi \textit{parent-child}.
-        \item Sistem menyusun deklarasi \textit{node} dan \textit{edge} dalam format DOT.
-        \item Graphviz memproses DOT menjadi visualisasi graf.
-        \item Sistem menampilkan visualisasi graf kepada pengguna.
-    \end{enumerate} \\ \hline
-    Skenario alternatif &
-    \begin{enumerate}[label=\alph*., leftmargin=*, itemsep=0pt, topsep=0pt]
-        \item Jika URL kosong atau formatnya tidak valid, sistem menampilkan pesan kesalahan dan meminta pengguna memperbaiki URL.
-        \item Jika halaman tidak dapat diakses, sistem menampilkan pesan kegagalan koneksi dan menghentikan proses.
-        \item Jika HTML gagal diproses atau DOT gagal divisualisasikan, sistem menampilkan pesan kesalahan sesuai tahap yang gagal.
-    \end{enumerate} \\ \hline
-    Pascakondisi & Visualisasi graf berhasil ditampilkan atau sistem memberikan pesan yang menjelaskan penyebab kegagalan. \\ \hline
-\end{longtable}
-
-\subsubsection{Skenario Kasus Penggunaan Melihat Detail Hasil Pemrosesan}
-Skenario UC-03 menjelaskan interaksi pengguna ketika melihat informasi pembentuk peta situs atau graf DOM setelah pemrosesan berhasil dilakukan.
-
-\begin{longtable}{|p{0.23\textwidth}|p{0.67\textwidth}|}
-    \caption{Skenario UC-03 melihat detail hasil pemrosesan}\label{tab:skenario-uc03} \\
-    \hline
-    \textbf{Bagian} & \textbf{Keterangan} \\ \hline
-    Nama \textit{use case} & Melihat detail hasil pemrosesan. \\ \hline
-    Aktor & Pengguna. \\ \hline
-    Tujuan & Memeriksa simpul, sisi, bobot, serta detail yang digunakan untuk membentuk peta situs atau graf DOM. \\ \hline
-    Prakondisi & Proses crawling atau pembentukan graf DOM telah berhasil dilakukan. \\ \hline
-    Pemicu & Pengguna memilih untuk melihat informasi hasil pemrosesan. \\ \hline
-    Skenario utama &
-    \begin{enumerate}[leftmargin=*, itemsep=0pt, topsep=0pt]
-        \item Pengguna membuka bagian detail hasil pemrosesan.
-        \item Sistem menampilkan halaman yang ditemukan dan status pengambilannya.
-        \item Sistem menampilkan daftar simpul, sisi, bobot tautan, dan hubungan induk-anak jika yang diperiksa adalah graf DOM.
-        \item Sistem menampilkan representasi graf dalam format DOT.
-        \item Pengguna memeriksa kesesuaian detail tersebut dengan peta situs atau graf DOM yang ditampilkan.
-    \end{enumerate} \\ \hline
-    Skenario alternatif & Jika data hasil pemrosesan belum tersedia, sistem menampilkan informasi bahwa pengguna harus menjalankan proses visualisasi terlebih dahulu. \\ \hline
-    Pascakondisi & Informasi \textit{node}, \textit{edge}, dan DOT berhasil ditampilkan tanpa mengubah hasil pemrosesan. \\ \hline
+    Skenario alternatif & Jika URL awal cocok dengan aturan \texttt{Disallow}, crawling dihentikan; jika \texttt{robots.txt} tidak tersedia, crawling dilanjutkan tanpa aturan yang terbaca. Kegagalan pengambilan halaman juga dilaporkan. \\ \hline
+    Pascakondisi & Berkas DOT dan PNG dibuat jika proses crawling dan pemanggilan Graphviz berhasil. \\ \hline
 \end{longtable}
 
 \subsection{Kebutuhan Non-Fungsional}
-Kebutuhan non-fungsional merupakan kebutuhan yang berkaitan dengan kualitas, batasan, dan karakteristik sistem dalam menjalankan fungsi-fungsinya. Kebutuhan non-fungsional pada perangkat lunak ini adalah sebagai berikut:
-
+Kebutuhan kualitas yang relevan untuk evaluasi sistem meliputi:
 \begin{enumerate}
-    \item \textit{Usability}: sistem memiliki antarmuka yang mudah digunakan sehingga pengguna dapat memasukkan URL, menjalankan proses visualisasi, dan melihat hasil graf tanpa langkah yang rumit.
-    \item \textit{Performance}: sistem mampu mengambil halaman dalam batas crawling dan menghasilkan visualisasi dalam waktu yang wajar untuk situs berukuran kecil hingga sedang.
-    \item \textit{Reliability}: sistem dapat menangani kesalahan yang mungkin terjadi, seperti URL kosong, URL tidak valid, koneksi gagal, atau struktur HTML yang tidak lengkap, tanpa menyebabkan aplikasi berhenti secara tiba-tiba.
-    \item \textit{Politeness}: sistem memeriksa aturan \texttt{robots.txt}, mengambil satu halaman pada satu waktu, dan memberi jeda antarpermintaan ke host yang sama.
-    \item \textit{Scope control}: sistem tidak mengambil URL di luar hostname awal dan berhenti saat batas kedalaman atau jumlah halaman tercapai.
-    \item \textit{Accuracy}: sistem mencatat tautan internal sebagai sisi yang tepat dan menjumlahkan bobot sesuai banyaknya tautan; pada graf DOM, sistem mempertahankan hubungan \textit{parent-child}.
-    \item \textit{Maintainability}: sistem disusun secara terstruktur agar proses pengembangan, perbaikan, dan penambahan fitur dapat dilakukan dengan lebih mudah.
-    \item \textit{Compatibility}: sistem dapat memproses halaman HTML dari berbagai situs selama halaman tersebut dapat diakses dan dapat dibaca oleh Jsoup.
-    \item \textit{Portability}: sistem dapat dijalankan pada lingkungan yang mendukung Java, Jsoup, dan Graphviz sehingga tidak bergantung pada satu perangkat tertentu.
-    \item \textit{Readability}: hasil visualisasi graf harus memiliki tampilan yang cukup jelas, baik dari sisi penamaan \textit{node}, arah \textit{edge}, maupun susunan graf yang dihasilkan.
+    \item \textit{Usability}: prompt CLI menjelaskan masukan yang diperlukan dan nilai bawaannya.
+    \item \textit{Performance}: waktu proses dicatat untuk setiap situs dan konfigurasi.
+    \item \textit{Reliability}: URL yang dapat diakses diproses sesuai kebijakan hostname, normalisasi, dan batas penjadwalan.
+    \item \textit{Scope control}: kedalaman URL yang dijadwalkan tidak melebihi batas dan jumlah URL unik yang dijadwalkan tidak melebihi maksimum halaman yang dimasukkan.
+    \item \textit{Accuracy}: arah sisi, klasifikasi sumber, dan bobot diverifikasi terhadap tautan pada halaman sumber.
+    \item \textit{Portability}: aplikasi membutuhkan lingkungan Java serta Graphviz yang dapat dipanggil dari sistem operasi.
+    \item \textit{Readability}: label simpul, panah, dan bobot dapat dibaca pada gambar untuk graf dengan ukuran yang diuji.
 \end{enumerate}
+
+\subsection{Batas dan Asumsi Sistem}
+Crawler memulai dari satu URL dan hanya menjadwalkan tautan dengan hostname yang sama. Sebelum crawling, sistem mengambil aturan \texttt{Disallow} untuk \texttt{User-agent: *} dari \texttt{robots.txt} pada alamat root berdasarkan skema dan hostname URL awal. Path URL awal yang cocok menghentikan crawling, sedangkan tautan yang cocok dilewati sebelum dicatat sebagai sisi atau dimasukkan ke antrean. Antrean FIFO menerapkan BFS dengan batas kedalaman dan jumlah halaman. Tautan lain pada halaman yang diproses tetap dapat menghasilkan simpul dan sisi walaupun URL tujuannya tidak dijadwalkan. URL yang telah dinormalisasi menghapus kueri, fragmen, dan garis miring terakhir. Karena label simpul hanya berupa path, URL yang berbeda tetapi memiliki path sama dapat tergabung.
+
+Jsoup mem-parsing HTML tetapi tidak mengeksekusi JavaScript~\cite{jsoup:26:jsoup}. Parser \texttt{robots.txt} hanya menerapkan direktif \texttt{Disallow} pada grup \texttt{User-agent: *} dengan pencocokan awalan path. Jika berkas tidak tersedia atau gagal diambil, crawler melanjutkan proses tanpa aturan yang terbaca. Program juga belum menerapkan jeda permintaan atau melaporkan daftar URL dan status seluruh halaman dalam berkas terstruktur. Tautan pada situs dapat berubah; oleh karena itu, peta situs merepresentasikan hasil yang teramati pada waktu pengujian, bukan jaminan cakupan lengkap.
 
 \section{Analisis Sistem Usulan}
 \label{sec:analisis-sistem-usulan}
 
-Sistem usulan merupakan perangkat lunak lokal yang menerima satu URL awal, menelusuri tautan dalam lingkup dan batas yang ditentukan, lalu menghasilkan peta situs. Jsoup digunakan untuk mengambil dan mem-parsing halaman HTML. Dari setiap halaman, sistem mengumpulkan tautan dan mengelompokkan sumbernya sebagai isi halaman, \texttt{header}, atau \texttt{footer}. Model peta situs kemudian dikonversi ke DOT dan divisualisasikan menggunakan Graphviz. Fungsi pembentukan graf DOM dari suatu halaman tetap tersedia sebagai keluaran pelengkap.
-
-Peta situs membantu pengguna memahami halaman yang saling terhubung dan menemukan pola tautan yang perlu diperiksa lebih lanjut. Visualisasi graf DOM tetap membantu melihat hubungan induk-anak, kedalaman, dan percabangan elemen pada satu halaman. Kedua visualisasi tersebut memiliki tujuan berbeda dan saling melengkapi.
-
-\subsection{Gambaran Umum Sistem Usulan}
-Secara umum, proses utama sistem terdiri dari penerimaan URL awal, pengelolaan frontier dengan BFS, pengambilan dan pem-parsing-an halaman, pengumpulan tautan, pembentukan peta situs, pembuatan DOT, dan visualisasi menggunakan Graphviz. Hubungan tautan yang ditemukan diproses sebagai graf situs. Pembentukan DOM dan penelusuran DFS tetap tersedia sebagai proses tambahan untuk menghasilkan graf dari satu halaman.
-
-Pada tahap awal, pengguna memasukkan URL situs web dan sistem memvalidasi masukan tersebut. URL awal dimasukkan ke frontier. Sistem kemudian mengambil URL yang belum diproses, memeriksa hostname, aturan akses, serta batas kedalaman dan jumlah halaman, lalu meminta halaman HTML menggunakan Jsoup. Tautan internal yang ditemukan ditambahkan ke frontier jika belum pernah dicatat dan masih memenuhi batas. Jika suatu halaman gagal diakses, sistem mencatat kegagalan dan melanjutkan URL lain yang masih tersedia.
-
-Untuk fungsi pelengkap graf DOM, HTML dari halaman yang dipilih di-parsing menjadi struktur DOM. Elemen DOM kemudian ditelusuri menggunakan metode \textit{Depth-First Search} (DFS). Metode ini sesuai dengan karakteristik DOM yang tersusun secara hierarkis: penelusuran bergerak dari akar ke elemen terdalam, lalu kembali ke cabang berikutnya.
-
+Sistem menerima parameter melalui CLI, mengambil halaman dengan Jsoup, menyaring dan mengelompokkan tautan, membentuk graf peta situs, lalu menghasilkan DOT dan PNG. Komponen yang menjalankan fungsi tersebut adalah kelas-kelas yang dicantumkan pada diagram kelas dan dijelaskan di bawah ini.
 
 \subsection{Model Representasi Graf}
-Model representasi graf pada sistem usulan didefinisikan untuk menghindari ambiguitas ketika dokumen HTML memiliki banyak elemen dengan nama \textit{tag} yang sama. Sistem hanya memetakan \textit{element node} pada DOM sebagai simpul graf. \textit{Text node}, \textit{attribute node}, dan \textit{comment node} tidak dijadikan simpul utama karena fokus visualisasi adalah struktur elemen HTML.
+Setiap simpul halaman menggunakan path URL yang telah dinormalisasi. Simpul khusus \texttt{header} dan \texttt{footer} menjadi sumber untuk tautan pada area terkait, sedangkan tautan isi memakai simpul halaman sumber. Sisi berarah menuju simpul path tujuan. Bobot sisi isi bertambah untuk setiap kemunculan pasangan yang sama; target navigasi bersama hanya dicatat sekali per bagian selama satu proses crawling.
 
-Setiap elemen HTML yang ditemukan saat proses \textit{traversal} diberi ID unik, misalnya \texttt{node1}, \texttt{node2}, dan seterusnya. ID unik tersebut digunakan sebagai identitas simpul pada format DOT, sedangkan nama \textit{tag} HTML digunakan sebagai label yang ditampilkan pada visualisasi. Dengan demikian, beberapa elemen dengan label yang sama, seperti \texttt{div} atau \texttt{p}, tetap dapat dibedakan oleh sistem karena memiliki ID simpul yang berbeda.
-
-Hubungan pada graf DOM dibentuk berdasarkan relasi langsung \textit{parent-child}, dengan arah dari simpul induk menuju simpul anak. Peta situs menggunakan model berbeda: simpul halaman berlabel \textit{URL path}, dan sisi berarah menunjukkan hyperlink dari halaman sumber ke tujuan. Bobot sisi adalah jumlah tautan yang ditemukan pada pasangan tersebut. Tautan isi berasal dari simpul halaman, sedangkan tautan dalam \texttt{header} dan \texttt{footer} berasal dari simpul khusus. Dengan demikian, peta situs dapat menunjukkan navigasi bersama tanpa menggandakan tautan itu sebagai isi setiap halaman.
-
-\subsection{Diagram Kelas Sistem Usulan}
-Diagram kelas pada Gambar~\ref{fig:class-sistem-usulan} menampilkan komponen pembentuk graf DOM yang tetap dipakai sebagai fungsi pelengkap. Komponen crawler dan peta situs dijelaskan setelah alur kelas DOM agar kedua jenis graf tidak tercampur.
+\subsection{Diagram Kelas Sistem}
+Diagram kelas pada Gambar~\ref{fig:class-sistem-usulan} menggambarkan sembilan kelas, atribut, operasi utama, dan hubungan pemakaiannya. \texttt{App} memanggil \texttt{VisualizationController}, yang menggunakan \texttt{DomTraversal}, \texttt{DotGenerator}, dan \texttt{GraphVisualizer}. \texttt{DomTraversal} membentuk \texttt{GraphModel}, sedangkan model tersebut memuat banyak objek \texttt{GraphNode} dan \texttt{GraphEdge}. Kelas \texttt{CrawlTask} menyimpan URL dan kedalaman untuk setiap pekerjaan dalam antrean; pada implementasi, kelas ini merupakan kelas internal \texttt{DomTraversal}, meskipun digambarkan sebagai kotak tersendiri. Diagram juga mencantumkan operasi \texttt{fetchDisallowedPaths} dan \texttt{isPathDisallowed} untuk mengambil serta memeriksa aturan \texttt{robots.txt}. Jsoup dan Graphviz merupakan pustaka/perangkat eksternal, bukan kelas aplikasi yang ditampilkan pada diagram. \texttt{DomTraversal} melakukan crawling URL dengan BFS, bukan traversal atas anak DOM.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.7\textwidth]{../Gambar/ClassDiagram2.png}
-    \caption{Diagram kelas perangkat lunak visualisasi graf struktur DOM}
+    \includegraphics[width=1\textwidth]{../Gambar/ClassDiagramTrans5.png}
+    \caption{Diagram kelas perangkat lunak pembuat peta situs}
     \label{fig:class-sistem-usulan}
 \end{figure}
 
-Diagram terbaru menampilkan nama kelas, atribut, dan metode utamanya. Tanda \texttt{+} berarti metode dapat digunakan dari luar kelas, sedangkan tanda \texttt{-} menunjukkan bagian yang dipakai di dalam kelas itu sendiri.
+\subsubsection{App}
+\texttt{App} menerima URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman melalui prompt CLI.
 
 \subsubsection{VisualizationController}
-\texttt{VisualizationController} menjadi pengatur alur utama. Diagram terbaru tidak mencantumkan atribut pada kelas ini, tetapi menampilkan tiga metode. \texttt{validateUrl(url)} mengecek apakah URL yang dimasukkan sudah sesuai. \texttt{visualize(url)} memulai proses visualisasi berdasarkan URL tersebut. Sementara itu, \texttt{showDetails(graph)} menampilkan informasi tentang graf yang dihasilkan, misalnya jumlah elemen dan hubungannya.
-
-\subsubsection{HtmlFetcher}
-\texttt{HtmlFetcher} bertugas mengambil halaman dari alamat yang dimasukkan. Metode \texttt{fetch(url)} menjalankan proses tersebut; hasilnya kemudian dipakai pada tahap pembacaan struktur halaman. Kelas ini fokus pada pengambilan halaman, bukan pada pembentukan atau penggambaran graf.
+\texttt{VisualizationController} menerima URL awal, nama dasar berkas, \texttt{maxDepth}, dan \texttt{maxPages}; controller membuat objek \texttt{DomTraversal} dengan kedua batas crawling, memulai proses, meneruskan graf ke \texttt{DotGenerator} dan \texttt{GraphVisualizer}, lalu mencetak ringkasan graf.
 
 \subsubsection{DomTraversal}
-\texttt{DomTraversal} membaca struktur dokumen dan menelusuri elemen-elemen HTML untuk membentuk graf. Atribut privat \texttt{nodeId} digunakan untuk membantu memberi ID pada simpul yang dibuat. Penelusurannya mengikuti DFS: sistem memproses elemen, menelusuri anak-anaknya, lalu kembali untuk melanjutkan cabang lain.
+\texttt{DomTraversal} menyimpan batas kedalaman dan jumlah halaman serta mengambil dan mem-parsing halaman menggunakan Jsoup. Kelas ini mengelola antrean FIFO, mengambil daftar path \texttt{Disallow} dari \texttt{robots.txt}, memeriksa path melalui \texttt{isPathDisallowed}, menyaring URL, memisahkan tautan isi dan navigasi, menormalisasi URL, lalu membangun graf peta situs. Operasi \texttt{processLinks} menerima daftar path terlarang dan melewati tautan yang cocok sebelum mencatat sisi atau menjadwalkannya. Nama kelas ini tidak menunjukkan traversal atas elemen DOM.
 
-Metode \texttt{traverse(document)} memulai penelusuran dari dokumen.
+\subsubsection{CrawlTask}
+\texttt{CrawlTask} menyimpan URL dan kedalaman yang terkait dengan satu pekerjaan crawling. Objek ini dimasukkan ke antrean FIFO dan diambil ketika crawler memproses halaman berikutnya.
 
-Metode privat \texttt{traverseElement} menangani elemen yang sedang diperiksa. Parameter \texttt{parentId} dipakai untuk menghubungkan elemen tersebut dengan induknya, sedangkan \texttt{graph} menyimpan graf yang sedang dibentuk. Setelah satu elemen diproses, penelusuran berlanjut ke elemen anaknya.
+\subsubsection{GraphModel, GraphNode, dan GraphEdge}
+\texttt{GraphModel} menyimpan daftar simpul dan sisi serta menyediakan operasi penambahan dan pencarian simpul berdasarkan label atau ID. \texttt{GraphNode} memiliki ID dan label; pada peta situs, labelnya berupa path atau \texttt{header}/\texttt{footer}. \texttt{GraphEdge} menyimpan ID sumber, ID tujuan, dan bobot sisi yang dapat dinaikkan.
 
-\subsubsection{GraphModel}
-\texttt{GraphModel} menjadi tempat menyimpan kumpulan \texttt{nodes} dan \texttt{edges}. Metode \texttt{addNode(node)} dan \texttt{addEdge(edge)} menambahkan simpul serta sisi ke dalam graf. Metode \texttt{getNodes()} dan \texttt{getEdges()} mengembalikan kumpulan tersebut, misalnya agar \texttt{DotGenerator} dapat membacanya.
+\subsubsection{DotGenerator dan GraphVisualizer}
+\texttt{DotGenerator} mengubah model graf menjadi berkas DOT dengan nama dasar yang dimasukkan pengguna. \texttt{GraphVisualizer} memanggil Graphviz untuk merender DOT menjadi PNG.
 
-\subsubsection{GraphNode}
-Setiap objek \texttt{GraphNode} mewakili satu elemen HTML. Atribut privat \texttt{id} menjadi penanda uniknya, sedangkan \texttt{tagName} menyimpan nama \textit{tag}, seperti \texttt{div} atau \texttt{p}. Metode \texttt{getId()} dan \texttt{getTagName()} digunakan untuk membaca kedua nilai tersebut. Jadi, dua elemen dengan nama \textit{tag} yang sama tetap bisa dibedakan melalui ID-nya.
-
-\subsubsection{GraphEdge}
-\texttt{GraphEdge} mewakili hubungan berarah antara dua simpul. Atribut \texttt{sourceId} berisi ID simpul asal dan \texttt{targetId} berisi ID simpul tujuan. Metode \texttt{getSourceId()} dan \texttt{getTargetId()} menyediakan nilai tersebut. Pada graf DOM, arah hubungan ini menunjukkan elemen induk menuju elemen anak.
-
-\subsubsection{DotGenerator}
-\texttt{DotGenerator} mengubah isi \texttt{GraphModel} menjadi teks berformat DOT. Metode \texttt{generate(graph)} membaca daftar simpul dan sisi, lalu menyusunnya agar dapat dipahami oleh Graphviz. Kelas ini menyiapkan teks graf; proses menggambarnya dilakukan oleh \texttt{GraphVisualizer}.
-
-\subsubsection{GraphVisualizer}
-\texttt{GraphVisualizer} menerima teks DOT melalui metode \texttt{visualize(dot)}. Teks tersebut kemudian diproses dengan Graphviz hingga menjadi gambar graf yang memperlihatkan elemen HTML dan hubungan induk-anaknya.
-
-\subsubsection{Gambaran Alur Kelas}
-Alur pada diagram ini dimulai dari \texttt{VisualizationController}, yang memeriksa URL dan meminta \texttt{HtmlFetcher} mengambil satu halaman. \texttt{DomTraversal} menyusun graf DOM, lalu \texttt{DotGenerator} dan \texttt{GraphVisualizer} menghasilkan gambarnya. Alur tersebut merupakan subproses pelengkap; alur crawling utama dijelaskan melalui komponen berikut.
-
-\subsubsection{Komponen Crawling dan Peta Situs}
-\texttt{CrawlController} mengatur proses dari URL awal hingga frontier kosong atau batas tercapai. \texttt{URLFrontier} menyimpan URL yang menunggu diproses beserta kedalamannya dalam antrean FIFO, sehingga crawling halaman mengikuti BFS. \texttt{URLPolicy} menormalisasi dan memeriksa URL, hostname, protokol, batas, serta aturan \texttt{robots.txt}. \texttt{LinkExtractor} mengambil elemen tautan, menyelesaikan URL relatif, dan mencatat apakah tautan berada pada isi, \texttt{header}, atau \texttt{footer}. \texttt{SiteMapBuilder} menggabungkan simpul, sisi, serta bobotnya. Komponen pembuat DOT dan visualisasi kemudian dapat menggunakan model peta situs maupun model DOM.
-
-\subsection{Diagram Sekuens Sistem Usulan}
-Diagram sekuens digunakan untuk menggambarkan urutan interaksi antar komponen ketika pengguna membuat visualisasi graf struktur DOM. Komponen yang terlibat terdiri dari Pengguna, Sistem, Jsoup, \textit{DOM Traversal}, \textit{DOT Generator}, dan Graphviz. Urutan interaksi tersebut ditunjukkan pada Gambar~\ref{fig:sequence-sistem-usulan}.
+\subsection{Diagram Sekuens Sistem}
+Diagram sekuens pada Gambar~\ref{fig:sequence-sistem-usulan} memperlihatkan alur dari masukan CLI, crawling dan pembentukan graf, hingga rendering PNG serta penyajian ringkasan pada terminal.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{../Gambar/SequenceDiagram.png}
-    \caption{Diagram sekuens proses visualisasi graf struktur DOM}
+    \includegraphics[width=\textwidth]{../Gambar/SequenceDiagramTrans5.png}
+    \caption{Diagram sekuens proses crawling dan pembentukan peta situs}
     \label{fig:sequence-sistem-usulan}
 \end{figure}
 
-Diagram tersebut dimulai ketika pengguna memasukkan URL dan sistem melakukan validasi. Jika URL tidak valid, sistem menampilkan pesan kesalahan dan proses dihentikan. Jika URL valid, sistem menggunakan Jsoup untuk mengambil HTML dan membentuk objek \texttt{Document}. Struktur DOM kemudian ditelusuri menggunakan DFS untuk menghasilkan daftar \textit{node} dan \textit{edge}. Daftar tersebut diubah menjadi format DOT, diproses oleh Graphviz, dan hasil visualisasinya ditampilkan kepada pengguna. Apabila terjadi kegagalan saat pengambilan HTML, \textit{parsing}, pembentukan DOT, atau visualisasi, sistem menampilkan pesan kesalahan sesuai tahap yang gagal.
+Pengguna memasukkan URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman melalui \texttt{App}. Aplikasi meneruskan parameter kepada \texttt{VisualizationController}, yang membuat \texttt{DomTraversal} dan memulai operasi \texttt{traverse} dengan URL awal. Crawler menormalisasi URL dan menentukan hostname, lalu meminta Jsoup mengambil \texttt{robots.txt} dari alamat root berdasarkan skema dan hostname URL awal. \texttt{DomTraversal} membaca direktif \texttt{Disallow} untuk \texttt{User-agent: *}. Jika path URL awal cocok, crawler menampilkan pesan dan mengembalikan graf kosong; jika tidak, crawler menambahkan simpul \texttt{header} dan \texttt{footer}, lalu memasukkan pekerjaan awal ke antrean FIFO.
 
-Diagram tersebut hanya menggambarkan subproses visualisasi DOM dari satu halaman, bukan keseluruhan crawling. Dalam alur sistem yang lengkap, setelah crawler berhasil mengambil halaman, hasil HTML dapat digunakan untuk membentuk peta situs dan, jika diperlukan, menjalankan subproses DOM pada halaman tersebut.
+Selama antrean tidak kosong dan jumlah halaman yang berhasil diambil belum mencapai batas halaman, \texttt{DomTraversal} mengambil \texttt{CrawlTask} yang memuat URL dan kedalaman. Crawler mengekstrak path halaman dan menambahkan simpul saat ini ke \texttt{GraphModel}, lalu mengambil HTML melalui Jsoup. Tautan \texttt{header}, \texttt{footer}, dan isi diproses secara terpisah. Untuk tiap tautan internal, path dibandingkan dengan daftar \texttt{Disallow}; path yang cocok dilewati sebelum membentuk sisi maupun menjadwalkan URL. Tautan yang diizinkan pada dua bagian navigasi menggunakan simpul sumber bersama dan setiap target hanya dicatat sekali untuk bagian terkait. Setelah elemen tersebut dihapus dari dokumen, tautan isi dicatat dari simpul halaman asal. Sisi isi berulang pada pasangan yang sama menambah bobot.
 
-\subsection{Komponen Sistem Usulan}
-Sistem usulan terdiri dari komponen crawling dan komponen visualisasi. Komponen utama yang mendukung proses tersebut adalah sebagai berikut:
+URL tujuan yang lolos aturan \texttt{Disallow} dimasukkan ke antrean hanya jika belum pernah dijadwalkan dan memenuhi batas kedalaman serta maksimum halaman. Batas tersebut mengendalikan penjadwalan, bukan pencatatan sisi: tujuan yang diizinkan tetapi tidak dijadwalkan tetap dapat direpresentasikan sebagai simpul dan sisi. Jika \texttt{robots.txt} tidak tersedia, crawler melanjutkan tanpa daftar larangan; kegagalan pengambilan halaman dilaporkan pada terminal.
 
-\begin{enumerate}
-    \item \textit{Input URL}, yaitu komponen yang digunakan untuk menerima alamat situs web dari pengguna.
-    \item \textit{HTML Fetcher}, yaitu komponen yang bertugas mengambil dokumen HTML dari URL yang diberikan.
-    \item \textit{URL Frontier}, yaitu antrean URL internal yang belum diproses, disertai informasi kedalaman penemuannya.
-    \item \textit{URL Policy}, yaitu komponen yang menormalisasi URL dan memeriksa hostname, aturan akses, serta batas crawling.
-    \item \textit{Link Extractor}, yaitu komponen yang mengambil tautan dari halaman dan mengelompokkannya menurut area isi, \texttt{header}, atau \texttt{footer}.
-    \item \textit{HTML Parser}, yaitu komponen yang memproses dokumen HTML menjadi struktur DOM menggunakan Jsoup.
-    \item \textit{DOM Traversal}, yaitu komponen pelengkap yang menelusuri struktur DOM menggunakan metode DFS.
-    \item \textit{Site Map Builder}, yaitu komponen yang membentuk simpul halaman, sisi tautan, dan bobot berdasarkan hasil crawling.
-    \item \textit{Graph Builder}, yaitu komponen yang membentuk \textit{node} dan \textit{edge} untuk graf DOM pelengkap.
-    \item \textit{DOT Generator}, yaitu komponen yang mengubah daftar \textit{node} dan \textit{edge} menjadi format DOT.
-    \item \textit{Graph Visualizer}, yaitu komponen yang menghasilkan visualisasi graf menggunakan Graphviz.
-    \item \textit{Output Viewer}, yaitu komponen yang menampilkan hasil visualisasi graf kepada pengguna.
-\end{enumerate}
+Setelah antrean selesai diproses atau batas halaman tercapai, \texttt{DomTraversal} mengembalikan graf kepada controller. \texttt{DotGenerator} menulis berkas DOT; sisi pertama yang memperkenalkan simpul tujuan menjadi bagian tata letak utama, sedangkan sisi tambahan diberi atribut \texttt{constraint=false} agar tidak memaksa susunan kolom. Controller meneruskan berkas DOT kepada \texttt{GraphVisualizer}, yang menjalankan Graphviz dengan perintah \texttt{dot -Tpng} untuk menghasilkan PNG. Controller kemudian memanggil \texttt{showDetails(graph)} untuk mencetak ringkasan simpul, sisi, dan bobot ke terminal sebelum proses kembali ke \texttt{App}. Graphviz harus tersedia pada lingkungan eksekusi agar proses render berhasil.
 
-Pembagian komponen tersebut bertujuan agar setiap proses dalam sistem memiliki tanggung jawab yang jelas. Dengan struktur tersebut, sistem lebih mudah dikembangkan, diuji, dan diperbaiki apabila terjadi kesalahan pada salah satu tahapan.
+\subsection{Komponen Sistem}
+Diagram kelas menampilkan sembilan kelas: \texttt{App} untuk masukan CLI, \texttt{VisualizationController} untuk mengatur alur, \texttt{DomTraversal} untuk crawling dan ekstraksi, \texttt{CrawlTask} untuk menyimpan URL dan kedalaman pekerjaan, \texttt{GraphModel}, \texttt{GraphNode}, dan \texttt{GraphEdge} untuk data graf, serta \texttt{DotGenerator} dan \texttt{GraphVisualizer} untuk keluaran visualisasi. Pengelolaan antrean, kebijakan URL, ekstraksi tautan, dan pembentukan graf tetap berada pada \texttt{DomTraversal}; \texttt{CrawlTask} hanya merepresentasikan pekerjaan yang diantrekan.
 
-\subsection{Analisis Masukan dan Keluaran Sistem}
-Masukan utama adalah satu URL awal. Konfigurasi crawling mencakup batas jumlah halaman, batas kedalaman, dan jeda permintaan. URL awal digunakan untuk mengisi frontier dan memulai pengambilan halaman HTML.
+\subsection{Masukan dan Keluaran Sistem}
+Masukan CLI terdiri dari URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman.
 
-Keluaran utama adalah peta situs dalam bentuk gambar graf berarah berbobot. Informasi pendukungnya meliputi daftar halaman yang ditemukan atau gagal diakses, daftar sisi dan bobot, serta teks DOT. Sebagai keluaran pelengkap, sistem menyediakan graf DOM untuk halaman yang dipilih, termasuk daftar elemen, hubungan \textit{parent-child}, dan DOT-nya. Setiap kegagalan pengambilan halaman dicatat dengan pesan atau penyebab yang dapat diperiksa pengguna.
-
-Apabila terjadi kesalahan, keluaran sistem berupa pesan informasi atau pesan kesalahan. Pesan tersebut dapat muncul ketika URL tidak valid, halaman web tidak dapat diakses, dokumen HTML gagal diproses, atau visualisasi graf gagal dibuat. Dengan adanya pesan tersebut, pengguna dapat mengetahui penyebab kegagalan proses dan melakukan perbaikan pada masukan yang diberikan.
-
+Keluaran aplikasi berupa berkas DOT dan PNG dengan nama dasar yang dipilih, baris status halaman yang berhasil diproses, serta ringkasan simpul, sisi, dan bobot pada terminal. Simpul graf dapat mencakup tujuan tautan yang belum sempat diproses crawler.

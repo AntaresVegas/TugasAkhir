@@ -1,34 +1,25 @@
-%versi 2 (8-10-2016) 
+%versi 2 (8-10-2016)
 \chapter{Pendahuluan}
 \label{chap:intro}
 
 \section{Latar Belakang}
 \label{sec:1:latar_belakang}
+Situs web terdiri atas halaman-halaman HTML yang saling terhubung melalui hyperlink. Hubungan tersebut membentuk jalur navigasi dalam satu domain, tetapi tidak dapat dipahami hanya dari satu halaman. Untuk memperoleh gambaran lintas halaman, crawler menelusuri tautan internal mulai dari URL awal hingga batas tertentu~\cite{manning:08:introir}.
 
-   Perkembangan teknologi web yang sangat pesat menyebabkan halaman web modern memiliki struktur yang semakin kompleks. Setiap halaman web dibangun menggunakan \textit{Hypertext Markup Language} (HTML) yang secara umum dapat direpresentasikan dalam bentuk struktur hierarkis yang dikenal sebagai \textit{Document Object Model} (DOM). Struktur DOM ini berbentuk pohon (\textit{tree}) yang terdiri dari elemen-elemen HTML yang saling terhubung melalui hubungan induk (\textit{parent}) dan anak (\textit{child})~\cite{marini:02:thedom}.
+Tautan navigasi pada elemen \texttt{<header>} dan \texttt{<footer>} sering muncul pada banyak halaman. Jika setiap kemunculan dicatat sebagai relasi dari halaman yang sedang diproses, graf dapat dipenuhi sisi navigasi yang berulang dan tautan yang berasal dari isi halaman menjadi lebih sulit dibedakan. Peta situs dalam penelitian ini memisahkan sumber tautan isi dari sumber navigasi bersama menggunakan simpul \texttt{header} dan \texttt{footer}.
 
-    Meskipun struktur DOM merupakan konsep dasar dalam pengembangan web, representasinya dalam bentuk kode HTML sering kali sulit dipahami secara langsung, terutama pada halaman web yang memiliki banyak elemen. Oleh karena itu, diperlukan suatu cara yang dapat membantu menyajikan struktur tersebut dalam bentuk yang lebih mudah dipahami.
-    
-    Selain susunan elemen pada satu halaman, hubungan tautan antarhalaman dalam satu situs juga perlu dipahami. \textit{Web crawling} membantu mengumpulkan halaman dan tautan secara bertahap dari satu URL awal dengan mengikuti tautan yang ditemukan sampai batas tertentu~\cite{manning:08:introir}. Hasilnya dapat disajikan sebagai peta situs. Pada penelitian ini, peta situs menjadi visualisasi utama untuk melihat hubungan antarhalaman, sedangkan graf DOM tetap dipertahankan sebagai visualisasi pelengkap untuk memeriksa struktur elemen pada halaman tertentu.
-    
-    Keteraturan tautan internal dapat mempermudah pengguna berpindah antarhalaman dan membantu pengelola memahami susunan situs. Peta situs yang menunjukkan hubungan tersebut dapat digunakan sebagai alat bantu pemeriksaan, bukan sebagai penilaian otomatis terhadap kualitas situs.
+Perangkat lunak yang dikembangkan menghasilkan peta situs sebagai graf berarah berbobot. Simpul halaman diberi label berdasarkan \textit{URL path}, sedangkan sisi menunjukkan arah tautan dari sumber ke tujuan. Pengulangan tautan isi pada pasangan sumber-tujuan yang sama menambah bobot sisi. Untuk tautan pada \texttt{header} dan \texttt{footer}, setiap path tujuan dicatat satu kali pada masing-masing bagian selama satu proses crawling agar navigasi bersama tidak menggandakan sisi.
 
-    Berdasarkan permasalahan tersebut, tugas akhir ini mengembangkan perangkat lunak lokal berbasis Java yang menerima URL awal, menelusuri tautan dalam batas tertentu, dan membuat peta situs dalam bentuk graf berarah berbobot. Sistem juga mempertahankan fungsi untuk membentuk graf DOM dari halaman yang diproses, sehingga hubungan antarhalaman dan susunan elemen dalam halaman dapat diperiksa melalui dua jenis visualisasi.
+DOM digunakan oleh Jsoup sebagai struktur dokumen untuk memilih tautan dan konteksnya. Crawler menerima masukan melalui antarmuka CLI, menelusuri URL dengan antrean FIFO, lalu menghasilkan berkas DOT, gambar PNG, dan ringkasan graf.
 
 \section{Rumusan Masalah}
 \label{sec:1:rumusan}
 
-Rumusan masalah yang akan dibahas pada tugas akhir ini adalah:
+Rumusan masalah tugas akhir ini adalah:
 \begin{enumerate}
-    \item Bagaimana merancang proses \textit{web crawling} yang dimulai dari satu URL dan mengikuti tautan dalam batas penelusuran yang ditetapkan?
-        
-    \item Bagaimana cara merepresentasikan struktur DOM ke dalam bentuk graf yang terdiri dari (\textit{node}) dan (\textit{edge}) melalui proses traversal yang sistematis?
-        
-    \item Bagaimana merepresentasikan hubungan tautan antarhalaman sebagai peta situs berarah berbobot dengan pemisahan tautan \texttt{header} dan \texttt{footer}?
-
-    \item Bagaimana merancang perangkat lunak yang menghasilkan peta situs serta tetap menyediakan visualisasi graf DOM sebagai informasi pelengkap?
-
-    \item Bagaimana menguji hasil \textit{crawling} dan graf pada situs Informatika UNPAR serta tiga situs lain, lalu menyusun rekomendasi berdasarkan hasilnya?
+    \item Bagaimana membangun crawler untuk menelusuri tautan internal pada suatu situs web?
+    \item Bagaimana menyajikan hubungan antarhalaman sebagai peta situs dengan memisahkan tautan isi dan navigasi bersama?
+    \item Bagaimana menguji fungsi dan hasil peta situs yang dihasilkan?
 \end{enumerate}
 
 \section{Tujuan}
@@ -36,15 +27,9 @@ Rumusan masalah yang akan dibahas pada tugas akhir ini adalah:
 
 Tujuan yang ingin dicapai skripsi ini adalah sebagai berikut:
 \begin{enumerate}
-    \item Merancang proses \textit{web crawling} menggunakan metode \textit{Breadth-First Search} (BFS), dimulai dari satu URL awal dan mengikuti tautan secara bertingkat dengan batas kedalaman dan jumlah halaman.
-    
-    \item Merepresentasikan struktur DOM ke dalam bentuk graf yang terdiri dari (\textit{node}) dan (\textit{edge}) melalui proses traversal yang sistematis.
-    
-    \item Membentuk peta situs berarah berbobot dari tautan yang ditemukan dan memisahkan tautan pada \texttt{header} serta \texttt{footer}.
-
-    \item Merancang perangkat lunak lokal berbasis Java yang menghasilkan peta situs dan mempertahankan visualisasi DOM sebagai keluaran pelengkap.
-
-    \item Menguji perangkat lunak pada situs Informatika UNPAR dan tiga situs lain serta menyusun rekomendasi berdasarkan graf yang dihasilkan.
+    \item Membangun crawler berbasis Java untuk menelusuri tautan internal melalui CLI.
+    \item Membentuk peta situs berupa graf berarah berbobot dengan pemisahan tautan isi dan navigasi bersama.
+    \item Menguji fungsi perangkat lunak dan hasil peta situs pada beberapa situs web.
 \end{enumerate}
 
 \section{Batasan Masalah}
@@ -52,12 +37,11 @@ Tujuan yang ingin dicapai skripsi ini adalah sebagai berikut:
 
 Pengerjaan tugas akhir ini memiliki batasan sebagai berikut:
 \begin{itemize}
-    \item Perangkat lunak berjalan secara lokal, dikembangkan dengan Java, dan dapat menggunakan antarmuka CLI atau GUI.
-    \item Masukan utama adalah satu URL awal. Crawler menggunakan antrean FIFO untuk menelusuri URL dengan BFS, hanya mengikuti URL HTTP atau HTTPS dengan \textit{hostname} yang sama, serta berhenti ketika batas kedalaman atau jumlah halaman tercapai.
-    \item Halaman yang diproses harus dapat diakses secara publik tanpa autentikasi. Sistem tidak menjalankan JavaScript.
-    \item Peta situs menggunakan \textit{URL path} sebagai simpul halaman. Tautan isi halaman berasal dari simpul halaman tersebut, sedangkan tautan dari \texttt{header} dan \texttt{footer} berasal dari simpul khusus. Bobot sisi menyatakan jumlah tautan yang ditemukan.
-    \item Visualisasi graf DOM per halaman tetap tersedia sebagai keluaran pelengkap. Graf DOM memetakan elemen HTML, sedangkan teks, atribut, dan komentar tidak dijadikan \textit{node} utama.
-    \item Berkas graf dibuat dalam format DOT dan divisualisasikan menggunakan Graphviz.
+    \item Perangkat lunak dijalankan secara lokal melalui CLI dengan masukan URL awal, nama berkas, serta parameter batas crawling \texttt{maxDepth} dan \texttt{maxPages}.
+    \item Crawler menelusuri tautan HTTP/HTTPS dalam hostname yang sama menggunakan antrean FIFO dan membaca \texttt{/robots.txt} dari alamat root berdasarkan skema dan hostname URL awal. Sistem menerapkan direktif \texttt{Disallow} pada grup \texttt{User-agent: *} dengan pencocokan awalan path, tetapi belum menerapkan \texttt{Allow}, \texttt{Crawl-delay}, atau seluruh semantik pola protokol. Jika berkas tidak dapat diambil, crawling dilanjutkan tanpa aturan.
+    \item Peta situs menampilkan halaman sebagai simpul dan tautan sebagai sisi; tautan pada \texttt{header} dan \texttt{footer} dikelompokkan sebagai navigasi bersama.
+    \item Crawler melewati berkas dengan ekstensi tertentu, seperti PDF, gambar, arsip, dan dokumen perkantoran. Tautan yang hanya muncul setelah JavaScript dijalankan tidak tercakup.
+    \item Keluaran perangkat lunak berupa berkas DOT, gambar PNG, dan ringkasan pada terminal.
 \end{itemize}
 
 \section{Metodologi}
@@ -65,13 +49,12 @@ Pengerjaan tugas akhir ini memiliki batasan sebagai berikut:
 
 Metodologi pengerjaan tugas akhir ini adalah sebagai berikut:
 \begin{enumerate}
-    \item Melakukan studi literatur mengenai HTML, DOM, graf, web crawling, pengelolaan URL, Jsoup, Graphviz, dan prinsip crawling.
-    \item Menganalisis kebutuhan serta merancang crawling BFS, batas penelusuran, pengelompokan tautan dari \texttt{header} dan \texttt{footer}, model graf situs, dan keluaran graf DOM pelengkap.
-    \item Mengimplementasikan crawler lokal berbasis Java, pembentukan peta situs, dan fungsi visualisasi DOM yang telah dirancang.
-    \item Melakukan pengujian fungsional pada \url{https://informatika.unpar.ac.id} dan membandingkan cakupan halaman serta tautan dengan perangkat lunak sejenis menggunakan pengaturan yang dicatat.
-    \item Melakukan pengujian eksperimental pada tiga situs web lain dengan URL awal dan batas crawling yang dicatat.
-    \item Menganalisis simpul, sisi, bobot, halaman yang ditemukan, serta keterbacaan graf.
-    \item Menyusun dokumentasi dan laporan tugas akhir.
+    \item Mempelajari teori yang berkaitan dengan HTML, web crawling, graf, dan visualisasi graf.
+    \item Menganalisis kebutuhan perangkat lunak.
+    \item Merancang dan mengimplementasikan crawler serta peta situs.
+    \item Menguji perangkat lunak pada situs Informatika UNPAR dan beberapa situs lainnya.
+    \item Menganalisis hasil pengujian.
+    \item Menulis dokumen tugas akhir.
 \end{enumerate}
 
 \section{Sistematika Pembahasan}
@@ -79,15 +62,10 @@ Metodologi pengerjaan tugas akhir ini adalah sebagai berikut:
 
 Sistematika pembahasan skripsi ini adalah sebagai berikut:
 \begin{itemize}
-    \item Bab 1: Pendahuluan
-          Membahas latar belakang, rumusan masalah, tujuan, batasan masalah, metodologi, dan sistematika pembahasan.
-    \item Bab 2: Landasan Teori
-    Membahas HTML, DOM, Jsoup, graf, \textit{web crawling}, peta situs, format DOT, dan Graphviz.
-    \item Bab 3: Analisis
-    Membahas masalah dan kebutuhan crawling, pemodelan peta situs dan graf DOM, sistem usulan, serta kriteria evaluasi.
-    \item Bab 4: Perancangan
-          Membahas arsitektur crawler, alur penelusuran URL, pembentukan peta situs, serta rancangan visualisasi DOM pelengkap.
-    \item Bab 5: Implementasi dan Pengujian
-          Membahas implementasi perangkat lunak dan hasil pengujian fungsional maupun eksperimental.
-    \item Bab 6: Kesimpulan dan Saran
+    \item Bab 1: Pendahuluan, berisi latar belakang, rumusan masalah, tujuan, batasan, metodologi, dan sistematika pembahasan.
+    \item Bab 2: Landasan Teori, berisi teori yang mendukung penelitian.
+    \item Bab 3: Analisis, berisi analisis masalah dan kebutuhan sistem.
+    \item Bab 4: Perancangan, berisi rancangan perangkat lunak.
+    \item Bab 5: Implementasi dan Pengujian, berisi implementasi serta hasil pengujian.
+    \item Bab 6: Kesimpulan, berisi rangkuman hasil penelitian.
 \end{itemize}

@@ -2,65 +2,71 @@
 \chapter{Perancangan}
 \label{chap:perancangan}
 
-Bab ini membahas rancangan perangkat lunak berdasarkan hasil analisis pada Bab~\ref{chap:analisis}. Fokus utama rancangan adalah proses crawling dari URL awal hingga terbentuk peta situs. Rancangan juga mempertahankan pembentukan graf DOM sebagai fungsi pelengkap. Dengan pemisahan ini, alur pengumpulan tautan antarhalaman tidak tercampur dengan alur penelusuran elemen dalam satu halaman.
+Bab ini menjelaskan rancangan peta situs yang dihasilkan dari crawling tautan internal. Struktur DOM dipakai sebagai sumber untuk memilih tautan melalui Jsoup. Uraian rancangan mengikuti alur CLI dan kelas yang digunakan pada implementasi.
 
 \section{Perancangan Arsitektur Sistem}
 \label{sec:perancangan-arsitektur-sistem}
 
-Arsitektur sistem dirancang dengan membagi proses utama ke dalam beberapa komponen. Pembagian ini dilakukan agar program lebih mudah dipahami, dikembangkan, dan diperbaiki. Dengan demikian, sistem tidak perlu mengerjakan semuanya sekaligus. Setiap komponen cukup menangani tugas tertentu, kemudian hasilnya diteruskan ke komponen berikutnya.
+Pengguna menjalankan aplikasi melalui CLI dan memasukkan URL awal, nama dasar berkas, kedalaman crawling, serta maksimum halaman. \texttt{App} meneruskan parameter tersebut kepada \texttt{VisualizationController}. Controller membuat \texttt{DomTraversal} dengan batas kedalaman dan halaman, menjalankan crawling, lalu meneruskan model graf ke \texttt{DotGenerator} dan \texttt{GraphVisualizer}. Setelah visualisasi dibuat, controller mencetak ringkasan graf.
 
-Proses utama dimulai dari komponen masukan URL. URL awal divalidasi dan dinormalisasi, lalu dimasukkan ke bagian belakang \textit{URL Frontier} dengan kedalaman nol. Frontier dikelola sebagai antrean FIFO, sehingga \textit{Crawl Controller} mengambil URL dari bagian depan dan menjalankan crawling dengan BFS. Urutan ini memproses halaman berdasarkan kedalaman dari URL awal. Komponen tersebut juga memeriksa kebijakan crawling, termasuk hostname, batas kedalaman dan jumlah halaman, serta aturan \texttt{robots.txt}. Setelah pemeriksaan lolos, \textit{HTML Fetcher} menggunakan Jsoup untuk mengambil halaman. Halaman yang berhasil diambil kemudian diproses untuk memperoleh tautan dan membentuk simpul maupun sisi peta situs.
+\texttt{DomTraversal} menggabungkan tanggung jawab pengelolaan antrean FIFO, pengambilan halaman dengan Jsoup, pembacaan aturan \texttt{robots.txt}, penyaringan dan normalisasi URL, ekstraksi tautan, serta pembentukan graf. Kelas ini mengambil direktif \texttt{Disallow} untuk \texttt{User-agent: *} dari alamat root berdasarkan skema dan hostname URL awal dan mengabaikan path yang cocok. \texttt{GraphModel}, \texttt{GraphNode}, dan \texttt{GraphEdge} menyimpan hasil. Tanggung jawab tersebut tidak dipisahkan menjadi kelas frontier, kebijakan URL, pengekstrak tautan, atau pembangun graf tersendiri.
 
-Untuk keluaran DOM pelengkap, objek \texttt{Document} diteruskan ke \textit{DOM Traversal} yang menelusuri elemen menggunakan DFS. Setiap elemen dibentuk menjadi \textit{node} dengan ID unik, sedangkan hubungan induk-anak dicatat sebagai \textit{edge}. Proses ini terpisah dari pembentukan peta situs: simpul pada graf DOM adalah elemen HTML, sedangkan simpul peta situs adalah \textit{URL path} halaman atau \texttt{header}/\texttt{footer}.
+\section{Perancangan Model Peta Situs}
+\label{sec:perancangan-model-peta-situs}
 
-Model peta situs dan model DOM diteruskan ke \textit{DOT Generator} yang menyusun deklarasi graf. Untuk peta situs, bobot sisi ditampilkan sebagai jumlah tautan. \textit{Graph Visualizer} meminta Graphviz mengubah DOT menjadi gambar. Keluaran utama berupa peta situs beserta daftar URL, sisi, bobot, dan teks DOT; graf DOM serta detailnya tetap tersedia sebagai keluaran pelengkap. Dengan demikian, arsitektur lengkap mencakup masukan URL, pengelolaan frontier, pengambilan dan parsing halaman, ekstraksi tautan, pembentukan peta situs, serta visualisasi graf.
+Peta situs dinyatakan sebagai graf berarah berbobot $G=(V,E,w)$. Simpul halaman menggunakan label path URL, sedangkan sisi berarah menunjukkan hyperlink dari sumber ke tujuan. Graf juga memiliki simpul sumber khusus \texttt{header} dan \texttt{footer}. Bobot sisi menunjukkan frekuensi pasangan sumber-tujuan yang dicatat sesuai aturan ekstraksi.
+
+\subsection{Simpul dan Sisi}
+Simpul dibuat berdasarkan label unik. Label halaman hanya menggunakan path dari URL, sehingga path yang sama dapat digabung meskipun URL asal memiliki skema berbeda. Path kosong menjadi \texttt{/}; garis miring terakhir dihapus melalui normalisasi URL. Kueri dan fragmen juga dihapus sebelum URL dideduplikasi dan path diambil.
+
+Tautan isi dicatat sebagai sisi dari simpul path halaman asal ke simpul path tujuan. Tautan yang ditemukan dalam \texttt{header} atau \texttt{footer} menggunakan simpul global yang sesuai sebagai sumber. Tautan eksternal, URL non-HTTP, fragmen lokal, serta URL dengan ekstensi berkas tertentu dilewati.
+
+\subsection{Penghitungan Bobot}
+\texttt{GraphModel.addEdge} mencari pasangan ID sumber dan tujuan secara linear pada daftar sisi. Jika pasangan sudah ada, bobot dinaikkan satu; jika belum, sisi baru ditambahkan dengan bobot awal satu. Mekanisme ini terutama mengakumulasi pengulangan tautan isi. Untuk navigasi bersama, \texttt{DomTraversal} menggunakan himpunan target terpisah bagi \texttt{header} dan \texttt{footer}; path tujuan yang sama hanya ditambahkan satu kali per bagian selama satu crawl. Karena itu, bobot navigasi tidak mengukur jumlah halaman tempat tautan itu muncul.
 
 \section{Perancangan Alur Web Crawling}
 \label{sec:perancangan-alur-web-crawling}
 
-Crawling dirancang sebagai proses BFS berulang yang menggunakan frontier berupa antrean FIFO dan dikendalikan oleh dua batas utama, yaitu kedalaman serta jumlah halaman. URL awal diberi kedalaman nol. Setiap tautan internal baru yang ditemukan pada halaman berkedalaman $d$ dicatat dengan kedalaman $d+1$ dan dimasukkan ke bagian belakang antrean. URL diambil dari bagian depan antrean, sehingga halaman diproses menurut kedalamannya dari URL awal. Urutan ini mengutamakan halaman tingkat pertama sebelum subhalaman yang lebih dalam, sejauh batas jumlah halaman memungkinkan. URL hanya dimasukkan ke frontier jika belum pernah ditemukan, masih berada pada hostname awal, menggunakan HTTP atau HTTPS, dan belum melampaui batas. Fragmen URL setelah tanda \texttt{\#} tidak digunakan untuk membedakan halaman. URL relatif diselesaikan berdasarkan alamat halaman yang memuatnya.
+\subsection{Pengelolaan Antrean dan Batas Crawling}
+URL awal dinormalisasi, lalu crawler mengambil aturan \texttt{Disallow} dari \texttt{robots.txt} pada alamat root berdasarkan skema dan hostname URL tersebut. Jika path URL awal cocok dengan aturan, penelusuran dihentikan sebelum URL dimasukkan ke antrean. Jika diizinkan, URL awal dimasukkan ke antrean FIFO serta himpunan URL yang telah dijadwalkan. Crawler mengambil URL dari depan antrean, mengambil halaman dengan Jsoup, kemudian menambahkan URL internal baru ke belakang antrean. Urutan FIFO menerapkan BFS dan memproses halaman yang ditemukan lebih awal terlebih dahulu.
 
-Urutan proses crawling dirancang sebagai berikut:
-\begin{enumerate}
-    \item Sistem memvalidasi URL awal, menyimpan hostname sumber, menginisialisasi frontier, daftar URL ditemukan, dan model graf kosong.
-    \item Selama frontier masih berisi URL dan batas jumlah halaman belum tercapai, sistem mengambil URL dari bagian depan antrean beserta kedalamannya.
-    \item Sistem memastikan URL belum diproses, memeriksa aturan \texttt{robots.txt}, lalu memberi jeda permintaan sesuai konfigurasi sebelum meminta halaman.
-    \item Jsoup mengambil respons dan mem-parsing HTML. Jika pengambilan gagal atau respons bukan halaman HTML, URL dan penyebab kegagalan dicatat, lalu proses berlanjut ke URL berikutnya.
-    \item Sistem menambahkan \textit{URL path} halaman ke graf dan mencari tautan \texttt{a[href]}. URL tujuan diselesaikan ke bentuk absolut dan diperiksa terhadap lingkup hostname, protokol, duplikasi, kedalaman, dan batas jumlah halaman.
-    \item Untuk setiap tautan internal, sistem menambahkan sisi dari halaman sumber ke halaman tujuan. Tautan dalam elemen \texttt{header} dan \texttt{footer} menggunakan simpul sumber khusus; tautan lainnya menggunakan simpul halaman sumber. Bobot sisi untuk pasangan sumber-tujuan yang sama ditambah satu setiap kali tautan ditemukan.
-    \item URL tujuan yang memenuhi aturan dimasukkan ke bagian belakang frontier dengan kedalaman satu tingkat lebih besar. Apabila batas tercapai, sisi tautan yang ditemukan tetap dapat dicatat, tetapi status tujuan dicatat sebagai belum diambil.
-    \item Setelah frontier habis atau batas tercapai, sistem menyusun DOT, menjalankan Graphviz, dan menampilkan gambar serta detail hasil.
-\end{enumerate}
+Pengguna menentukan \texttt{maxDepth} dan \texttt{maxPages} melalui prompt CLI. URL baru dijadwalkan hanya jika memenuhi kedua batas. Jika batas menghalangi penjadwalan, tautan yang diekstrak dari halaman tetap dapat direpresentasikan sebagai simpul dan sisi graf jika memenuhi penyaringan. Nilai bawaan dan validasi masukan dijelaskan pada Bab~\ref{chap:implementasi-pengujian}.
 
-URL yang telah diproses disimpan dalam himpunan tersendiri agar tautan berulang dan hubungan melingkar tidak membuat crawler mengambil halaman yang sama terus-menerus. Kunci pemeriksaan memakai URL yang sudah dinormalisasi, sedangkan simpul yang ditampilkan mengikuti \textit{URL path} sesuai model peta situs. Karena itu, beberapa URL dengan path sama tetapi parameter berbeda dapat tergabung pada label simpul yang sama; kondisi ini perlu diperhatikan saat membaca hasil.
+\subsection{Normalisasi dan Penyaringan URL}
+URL relatif diubah menjadi alamat absolut oleh Jsoup. Crawler membandingkan hostname tautan dengan hostname URL awal, mengabaikan tautan di luar hostname tersebut, menghapus fragmen, kueri, dan garis miring terakhir, serta mencegah URL hasil normalisasi dijadwalkan kembali. Path digunakan sebagai label simpul dan tidak menyertakan skema maupun hostname.
 
-Pemeriksaan \texttt{robots.txt} dan jeda permintaan merupakan bagian dari rancangan agar proses tidak mengabaikan aturan situs dan tidak mengirim permintaan bertubi-tubi. Batas kedalaman dan jumlah halaman menjadi pengaman tambahan untuk mencegah crawling terus berjalan pada ruang URL yang sangat besar atau berulang. Gagasan frontier, penghapusan URL duplikat, dan pengaturan permintaan mengacu pada prinsip crawling yang dijelaskan oleh Manning, Raghavan, dan Schütze~\cite{manning:08:introir}.
+Tautan yang mengarah ke berkas dengan ekstensi \texttt{pdf}, \texttt{jpg}, \texttt{jpeg}, \texttt{png}, \texttt{gif}, \texttt{zip}, \texttt{rar}, \texttt{doc}, \texttt{docx}, \texttt{xls}, atau \texttt{xlsx} dilewati. Sistem juga membaca direktif \texttt{Disallow} untuk \texttt{User-agent: *} dari \texttt{robots.txt} pada alamat root berdasarkan skema dan hostname URL awal dan melewati path yang cocok berdasarkan awalan. Jsoup mengambil HTML tanpa mengeksekusi JavaScript dan implementasi belum memberi jeda otomatis antarpermintaan, sehingga kebijakan akses tetap perlu ditinjau sebelum pengujian publik.
 
-\section{Perancangan Alur Pengolahan DOM}
-\label{sec:perancangan-alur-pengolahan-dom}
+\subsection{Ekstraksi dan Klasifikasi Hyperlink}
+Pada setiap dokumen, selektor \texttt{header a[href]} dan \texttt{footer a[href]} diproses terlebih dahulu. Setelah elemen \texttt{header} dan \texttt{footer} dihapus dari dokumen, selektor \texttt{a[href]} mengambil tautan isi. URL internal yang lolos penyaringan hostname, ekstensi, dan aturan \texttt{Disallow} membentuk simpul tujuan dan sisi dari sumber yang sesuai. URL yang diizinkan tetap dapat masuk ke graf ketika batas penjadwalan telah tercapai, walaupun tidak lagi dimasukkan ke antrean.
 
-Alur pengolahan DOM dirancang agar seluruh elemen HTML dapat diperiksa tanpa kehilangan hubungan hierarkisnya. Sistem memulai proses dari elemen akar dokumen, lalu bergerak ke elemen anak paling awal. Jika elemen tersebut masih memiliki anak, penelusuran dilanjutkan lagi ke tingkat yang lebih dalam. Ketika sebuah elemen sudah tidak memiliki anak, sistem kembali ke elemen sebelumnya dan melanjutkan ke cabang berikutnya. Pola ini mengikuti cara kerja DFS yang telah dipilih pada tahap analisis.
+\section{Perancangan DOT dan Visualisasi}
+\label{sec:perancangan-dot-visualisasi}
 
-Saat sebuah elemen pertama kali dikunjungi, sistem menambahkan satu nomor pada pencacah ID dan membentuk ID seperti \texttt{node1}, \texttt{node2}, dan seterusnya. Nama \textit{tag} elemen, misalnya \texttt{html}, \texttt{body}, atau \texttt{div}, disimpan sebagai label. Jika elemen tersebut memiliki induk, sistem juga menambahkan \textit{edge} dari ID induk menuju ID elemen yang sedang diproses. Dengan cara ini, susunan graf tetap mengikuti hubungan \textit{parent-child} pada DOM aslinya.
+\texttt{DotGenerator} menulis simpul serta sisi dari \texttt{GraphModel} ke berkas dengan ekstensi \texttt{.dot}. Deklarasi sisi mempertahankan arah dan nilai bobot digunakan sebagai label serta atribut sisi. Nama dasar berkas berasal dari masukan CLI. \texttt{GraphVisualizer} menjalankan Graphviz untuk menghasilkan gambar PNG. Graphviz merupakan perangkat lunak eksternal yang perlu tersedia pada lingkungan eksekusi dan versinya dicatat saat pengujian.
 
-Setelah penelusuran selesai, seluruh deklarasi \textit{node} dan \textit{edge} digabungkan ke dalam blok \texttt{digraph}. Label yang mengandung karakter khusus perlu melalui proses \textit{escaping} agar tidak merusak sintaks DOT. Hasil DOT kemudian diberikan kepada Graphviz untuk dibuat menjadi gambar graf berarah. Kalau prosesnya berhasil, sistem menampilkan gambar dan detail data graf kepada pengguna. Kalau terjadi masalah, misalnya URL tidak dapat diakses, HTML gagal diproses, atau Graphviz tidak berhasil membuat gambar, sistem menampilkan pesan kesalahan sesuai tahap yang bermasalah.
-
-Intinya, alur DOM ini menjaga agar setiap elemen hanya dibuat sebagai satu \textit{node}, setiap hubungan langsung menghasilkan satu \textit{edge}, dan seluruh cabang DOM tetap ditelusuri. Alur tersebut dijalankan pada halaman yang dipilih sebagai analisis pelengkap dan tidak menggantikan peta situs yang dibentuk dari seluruh tautan yang ditemukan crawler.
-
-\subsection{Contoh Bentuk DOT Peta Situs}
-Contoh berikut memperlihatkan hubungan antarhalaman dan simpul navigasi bersama. Contoh ini bersifat ilustratif, bukan hasil pengujian. Nilai pada atribut \texttt{label} menunjukkan bobot tautan.
-
-\begin{lstlisting}[caption=Contoh DOT untuk peta situs]
-digraph SiteMap {
-    "/pengantar-kurikulum/" -> "/pengantar-kurikulum/2/" [label=1, weight=1];
-    "/pengantar-kurikulum/" -> "/pengantar-kurikulum/3/" [label=1, weight=1];
-    "/pengantar-kurikulum/2/" -> "/pengantar-kurikulum/" [label=1, weight=1];
-    "header" -> "/pengantar-kurikulum/" [label=1, weight=1];
-    "footer";
-}
-\end{lstlisting}
+Label DOT berasal dari path dan simpul khusus. Label yang memuat karakter khusus belum di-\textit{escape} secara umum, sehingga keberhasilan render perlu diverifikasi pada label yang muncul dalam pengujian. Keluaran terminal menyediakan jumlah simpul, jumlah sisi unik, dan daftar relasi beserta bobot.
 
 \section{Rancangan Pengujian}
-Rancangan pengujian disusun agar fungsi crawling, pembentukan peta situs, dan visualisasi DOM dapat diperiksa tanpa menganggap hasilnya sudah diperoleh. Pengujian fungsional direncanakan pada situs Informatika UNPAR dan hasil crawling dibandingkan dengan perangkat lunak sejenis menggunakan URL awal serta batas yang sama. Pengujian eksperimental direncanakan pada tiga situs web lain; pemilihan situs dan nilai konfigurasi dicatat saat pengujian dilakukan.
+Pengujian dirancang untuk memeriksa masukan CLI, urutan BFS, batas kedalaman dan maksimum halaman, pembacaan aturan \texttt{robots.txt}, normalisasi dan deduplikasi URL, penyaringan hostname dan ekstensi, pengelompokan sumber tautan, akumulasi bobot, pembuatan DOT, serta render PNG. Pemeriksaan dilakukan pada sampel halaman dengan membandingkan tautan HTML dan sisi yang dihasilkan.
 
-Hal-hal yang perlu diperiksa meliputi validasi URL awal, pembatasan hostname dan protokol, penghentian pada batas kedalaman atau jumlah halaman, penanganan URL berulang dan tautan melingkar, pengambilan halaman gagal, pengelompokan tautan isi/\texttt{header}/\texttt{footer}, penghitungan bobot sisi, serta kesesuaian berkas DOT dengan gambar Graphviz. Jumlah halaman dan tautan yang ditemukan, URL yang gagal, dan konfigurasi crawling dicatat. Rekomendasi disusun setelah tautan yang dianggap perlu diperiksa dibuka kembali; bentuk graf saja tidak cukup untuk memastikan suatu tautan keliru.
+\subsection{Skenario Fungsional}
+\begin{enumerate}
+    \item Masukan CLI: URL awal, nama dasar berkas, kedalaman crawling, maksimum halaman, nilai bawaan, serta respons terhadap masukan batas yang tidak valid.
+    \item Urutan dan batas: URL diproses dengan FIFO; URL baru hanya dijadwalkan sampai kedalaman yang ditentukan dan jumlah URL unik yang dijadwalkan tidak melebihi maksimum halaman yang dimasukkan.
+    \item Normalisasi: kueri, fragmen, dan garis miring terakhir dihapus sebelum deduplikasi; path kosong menjadi \texttt{/}.
+    \item Lingkup dan penyaringan: tautan eksternal, tautan non-HTTP, dan ekstensi berkas yang dikecualikan tidak dijadwalkan atau dimasukkan sebagai sisi.
+    \item Robots: URL awal yang cocok dengan direktif \texttt{Disallow} pada \texttt{User-agent: *} menghentikan crawling; tautan dengan path yang cocok tidak dimasukkan ke antrean maupun graf. Jika berkas tidak tersedia, crawling dilanjutkan tanpa aturan.
+    \item Klasifikasi: tautan isi memakai simpul path sumber; tautan \texttt{header} dan \texttt{footer} memakai simpul khusus dan hanya satu sisi untuk target yang sama per bagian.
+    \item Bobot: pengulangan tautan isi pada pasangan sumber-tujuan sama meningkatkan bobot, sedangkan pasangan berarah berbeda tetap menjadi sisi terpisah.
+    \item Keluaran: simpul, arah, dan bobot pada DOT sesuai model; Graphviz menghasilkan PNG untuk label yang diuji.
+\end{enumerate}
+
+\subsection{Data dan Metrik}
+Untuk setiap pelaksanaan dicatat sistem operasi, versi runtime Java, konfigurasi Maven dari \texttt{pom.xml}, versi Graphviz, URL awal, nilai kedalaman dan maksimum halaman, tanggal dan waktu, halaman yang berhasil diproses, simpul, sisi unik, total bobot, dan waktu proses. Jumlah simpul tidak selalu sama dengan jumlah halaman yang diproses karena tujuan tautan yang belum terjadwal akibat batas kedalaman atau halaman dapat tetap menjadi simpul.
+
+\subsection{Pengujian Eksperimental}
+Pengujian eksperimental menggunakan situs dengan variasi bentuk konten dan navigasi. Situs yang memang disediakan sebagai latihan scraping dapat digunakan sebagai kandidat. Pada situs dengan pagination berbasis kueri, hasil perlu ditafsirkan dengan catatan bahwa implementasi menghapus kueri dan dapat menggabungkan URL yang berbeda hanya pada parameter kuerinya. Situs yang kontennya dibentuk melalui JavaScript tidak dipilih untuk mengukur cakupan crawler ini.
+
+\subsection{Kriteria Keberhasilan}
+Pengujian fungsional dinilai berhasil apabila masukan CLI diteruskan sesuai nilai yang dimasukkan, batas kedalaman dan penjadwalan halaman diterapkan, path yang dilarang oleh aturan \texttt{Disallow} tidak diproses, tautan lain yang memenuhi kebijakan menghasilkan simpul dan sisi dengan sumber serta arah yang benar, bobot mengikuti aturan pengulangan, dan berkas DOT dapat dirender untuk label yang diuji.

@@ -1,0 +1,151 @@
+%versi 1
+\chapter{Implementasi dan Pengujian}
+\label{chap:implementasi-pengujian}
+
+Bab ini menjelaskan lingkungan implementasi dan rancangan pengujian perangkat lunak peta situs. Pengujian mencakup pemeriksaan fungsi pada situs Informatika UNPAR, perbandingan cakupan, dan pengamatan pada tiga situs dengan struktur berbeda.
+
+\section{Lingkungan Implementasi dan Pengujian}
+\label{sec:lingkungan-pengujian}
+
+Implementasi terdiri dari delapan kelas pada Lampiran~\ref{lamp:kode-sumber}. \texttt{App} meminta URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman melalui CLI. Nilai bawaan adalah \url{https://informatika.unpar.ac.id}, \texttt{sitemap}, kedalaman 1, dan maksimum 5 halaman. URL awal berada pada kedalaman 0 dan termasuk dalam batas maksimum halaman. Kedalaman kosong, bukan bilangan bulat, atau kurang dari 0 kembali menggunakan 1; maksimum halaman kosong, bukan bilangan bulat, atau kurang dari 1 kembali menggunakan 5. \texttt{VisualizationController} meneruskan masukan kepada \texttt{DomTraversal}, yang mengambil aturan \texttt{Disallow} untuk \texttt{User-agent: *} dari \texttt{robots.txt}, lalu mengambil HTML dengan Jsoup, mengelola antrean FIFO, menyaring tautan, dan membentuk \texttt{GraphModel}. Parser membandingkan awalan path dan tidak menerapkan \texttt{Allow} atau \texttt{Crawl-delay}. \texttt{DotGenerator} menulis DOT, sedangkan \texttt{GraphVisualizer} memanggil Graphviz untuk menghasilkan PNG. Nama dasar bawaan menghasilkan \texttt{sitemap.dot} dan \texttt{sitemap.png}.
+
+Antrean FIFO menghasilkan urutan BFS. Tautan pada halaman yang sedang diproses tetap dapat menambahkan simpul dan sisi tujuan meskipun URL tujuannya tidak dijadwalkan karena batas crawling.
+
+Normalisasi URL menghapus fragmen, kueri, dan garis miring terakhir. Path kosong menjadi \texttt{/}. Sistem memakai simpul \texttt{header} dan \texttt{footer} bersama; path tujuan pada masing-masing bagian dicatat paling banyak sekali selama satu crawl. Tautan isi yang berulang pada pasangan sumber-tujuan sama menambah bobot. Tautan di luar hostname, tautan non-HTTP, tautan lokal tanpa tujuan, serta tautan dengan ekstensi \texttt{pdf}, \texttt{jpg}, \texttt{jpeg}, \texttt{png}, \texttt{gif}, \texttt{zip}, \texttt{rar}, \texttt{doc}, \texttt{docx}, \texttt{xls}, dan \texttt{xlsx} dilewati. Jsoup tidak mengeksekusi JavaScript.
+
+
+\begin{table}[H]
+    \centering
+    \caption{Lingkungan implementasi dan konfigurasi pengujian}
+    \label{tab:lingkungan-pengujian}
+    \small
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{|p{0.34\textwidth}|p{0.60\textwidth}|}
+        \hline
+        \textbf{Informasi} & \textbf{Nilai} \\ \hline
+        Koordinat dan versi artefak Maven & \texttt{id.ac.unpar:dom-visualizer:1.0-SNAPSHOT} \\ \hline
+        Versi Java & Java 17 \\ \hline
+        Versi Jsoup & 1.17.2 \\ \hline
+        Versi plugin Maven Compiler & 3.8.0 \\ \hline
+        Sistem operasi & \textit{Windows 11} \\ \hline
+        Versi Graphviz & {14.1.1 (64 bit)} \\ \hline
+        Batas crawling & Kedalaman dan maksimum halaman dimasukkan melalui Terminal \\ \hline
+        Parameter HTTP & \texttt{User-Agent: Mozilla/5.0}; timeout 10.000 ms \\ \hline
+        Tanggal dan waktu & \textit{Dicatat untuk setiap pelaksanaan} \\ \hline
+    \end{tabular}
+\end{table}
+
+Program membaca sebagian aturan \texttt{robots.txt}, tetapi hanya menerapkan direktif \texttt{Disallow} untuk \texttt{User-agent: *}; direktif \texttt{Allow} dan \texttt{Crawl-delay} tidak diterapkan dan tidak ada jeda otomatis antarpermintaan. Karena dukungan parser terbatas, pengujian pada situs publik tetap dibatasi pada situs latihan atau situs yang telah memberi izin. Nilai URL awal, kedalaman, maksimum halaman, serta versi runtime dan Graphviz dicatat bersama setiap hasil.
+
+\section{Tahap I: Pengujian Fungsional dan Perbandingan}
+\label{sec:tahap-satu-pengujian}
+
+Tahap pertama menggunakan URL awal \url{https://informatika.unpar.ac.id/}. Pengujian fungsional memeriksa masukan CLI, penjadwalan URL, ekstraksi tautan, klasifikasi sumber, bobot graf, serta berkas DOT dan PNG. Sampel tautan dibandingkan dengan HTML halaman sumber dan tujuan setelah resolusi URL.
+
+\subsection{Skenario Fungsional}
+\begin{table}[H]
+    \centering
+    \caption{Skenario pengujian fungsional pada situs Informatika UNPAR}
+    \label{tab:skenario-fungsional-bab5}
+    \small
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{|p{0.08\textwidth}|p{0.30\textwidth}|p{0.39\textwidth}|p{0.11\textwidth}|}
+        \hline
+        \textbf{ID} & \textbf{Pemeriksaan} & \textbf{Kriteria penerimaan} & \textbf{Hasil} \\ \hline
+        F-01 & Masukan CLI & Keempat masukan diteruskan; kedalaman dan maksimum halaman yang kosong atau tidak valid memakai nilai bawaan. & \textit{Sesuai} \\ \hline
+        F-02 & Urutan dan batas crawling & URL internal unik diproses FIFO; penjadwalan mematuhi batas kedalaman dan maksimum halaman. & \textit{Sesuai} \\ \hline
+        F-03 & Normalisasi dan deduplikasi & Kueri, fragmen, dan garis miring akhir dihapus; URL duplikat tidak dijadwalkan ulang. & \textit{Sesuai} \\ \hline
+        F-04 & Lingkup dan penyaringan & URL awal terlarang tidak diproses; tautan terlarang, eksternal, non-HTTP, atau berekstensi terlarang dilewati. Crawling berlanjut jika \texttt{robots.txt} gagal diambil. & \textit{Sesuai} \\ \hline
+        F-05 & Klasifikasi sumber & Tautan isi berasal dari simpul halaman; navigasi memakai simpul khusus dan target duplikat dicatat sekali per bagian. & \textit{Sesuai} \\ \hline
+        F-06 & Bobot sisi & Pengulangan pasangan sumber-tujuan isi menaikkan bobot; arah sebaliknya dihitung sebagai sisi berbeda. & \textit{Sesuai} \\ \hline
+        F-07 & DOT dan PNG & Simpul, arah, dan bobot dalam DOT sesuai model; Graphviz menghasilkan PNG. & \textit{Sesuai} \\ \hline
+        F-08 & Penanganan kegagalan & Kegagalan halaman atau Graphviz ditangani dengan pesan kesalahan/petunjuk CLI tanpa penghentian tak tertangani. & \textit{Sesuai} \\ \hline
+    \end{tabular}
+\end{table}
+
+Verifikasi bobot dilakukan dengan menelusuri sampel tautan kembali ke HTML sumber. Tautan isi yang berulang pada satu pasangan sumber-tujuan semestinya menaikkan bobot. Sebaliknya, target \texttt{header} dan \texttt{footer} yang sama hanya dicatat satu kali per bagian dalam satu crawl, bukan dijumlahkan berdasarkan banyaknya halaman. Ketika batas kedalaman atau penjadwalan tercapai, sisi dari halaman yang sedang diproses tetap dapat muncul pada graf; karena itu jumlah sisi dan simpul tidak dibatasi sama dengan maksimum halaman.
+
+\subsection{Perbandingan Cakupan}
+URL awal pengujian adalah \url{https://informatika.unpar.ac.id/}.
+
+Screaming Frog SEO Spider versi 20.2 digunakan sebagai perangkat lunak pembanding. Sebelum pengujian dimulai, parameter crawling yang relevan disesuaikan dengan perangkat lunak penelitian: URL awal sama, maksimum 100 URL (\texttt{maxPages}=100), dan kedalaman maksimum 3 (\texttt{maxDepth}=3). Path dari kedua hasil dinormalisasi dengan menghapus kueri, fragmen, dan garis miring terakhir sebelum pencocokan.
+
+Misalkan $P_s$ adalah himpunan path pada simpul konten graf dan $P_r$ adalah himpunan path unik hasil Screaming Frog. Sebanyak 166 path pada $P_s$ terdiri atas 97 simpul sumber yang HTML-nya berhasil diunduh dan tautannya diekstrak serta 69 simpul tujuan yang ditemukan melalui tautan, tetapi HTML-nya tidak sempat diunduh karena batas \texttt{maxPages} atau \texttt{maxDepth}. Dengan demikian, jumlah simpul graf tidak sama dengan jumlah halaman yang berhasil di-crawl. Untuk perbandingan jumlah path yang diproses, 97 simpul sumber lebih sebanding dengan 94 path unik Screaming Frog; selisih jumlah simpul graf terutama berasal dari 69 tujuan yang baru ditemukan tersebut. Dua simpul navigasi global, \texttt{header} dan \texttt{footer}, tidak termasuk dalam 166 path ini.
+
+Pada pengujian ini, $|P_s|=166$, $|P_r|=94$, dan $|P_s\cap P_r|=94$. Dengan demikian, presisi berdasarkan seluruh simpul path pada graf adalah $94/166=56{,}63\%$ dan \textit{recall} adalah $94/94=100\%$. Jika himpunan referensi dibatasi pada path berstatus HTTP 200, jumlahnya 83; seluruh 83 path tersebut ditemukan pada graf, sehingga presisi menjadi $83/166=50\%$ dan \textit{recall} tetap $100\%$. Nilai presisi ini perlu dibaca dengan memperhatikan bahwa simpul tujuan yang belum diunduh tetap masuk dalam penyebut. Metrik tersebut menunjukkan kesesuaian terhadap hasil Screaming Frog, bukan kelengkapan mutlak seluruh halaman situs.
+
+\begin{table}[H]
+    \centering
+    \caption{Rekap perbandingan cakupan pada situs Informatika UNPAR}
+    \label{tab:perbandingan-unpar}
+    \small
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{|p{0.24\textwidth}|p{0.32\textwidth}|p{0.34\textwidth}|}
+        \hline
+        \textbf{Metrik} & \textbf{Perangkat lunak ini} & \textbf{Pembanding (Screaming Frog)} \\ \hline
+        Halaman berhasil diproses & 97 halaman berstatus HTTP 200; 3 URL pada antrean gagal diakses. & 86 halaman berstatus 200 dari 98 URL: 2 berstatus 301, 9 berstatus 404, dan 1 berstatus 500. \\ \hline
+        Simpul path yang ditemukan & 166 simpul path konten; 168 simpul total termasuk \texttt{header} dan \texttt{footer}. & 94 simpul path unik setelah normalisasi; 83 di antaranya berstatus HTTP 200. \\ \hline
+        Pasangan sisi unik & 1.369 sisi (95 dari \texttt{header}, 13 dari \texttt{footer}, dan 1.261 antarsimpul konten) & 1.046 sisi (83 \texttt{header}, 13 \texttt{footer}, 950 antarsimpul konten) \\ \hline
+        Total bobot sisi & 1.854: 95 pada \texttt{header}, 13 pada \texttt{footer}, dan 1.746 pada konten. & Tidak tersedia. \\ \hline
+        Waktu proses & 72 detik (1 menit 12 detik). & 44 detik. \\ \hline
+        Presisi dan \textit{recall}& Presisi : 56,63\%; Recall : 100\%; ($94/166$; $94/94$). & Presisi : 50\%; Recall : 100\%. \\ \hline
+    \end{tabular}
+\end{table}
+
+\section{Tahap II: Pengujian Eksperimental pada Tiga Situs}
+\label{sec:tahap-dua-pengujian}
+
+Pengujian eksperimental dilakukan pada Books to Scrape, Quotes to Scrape, dan Scrape This Site -- Hockey Teams dengan URL awal dan batas yang tercantum pada Tabel~\ref{tab:data-situs-eksperimen}. Ketiga situs menggunakan konfigurasi \texttt{maxDepth}=3 dan \texttt{maxPages}=100. Hasil graf dianalisis untuk membandingkan struktur tautan pada katalog buku, kumpulan kutipan, dan tabel data. Pada situs ketiga, penghapusan parameter kueri saat normalisasi dapat menggabungkan beberapa URL pagination menjadi satu path; dampak tersebut dibahas sebagai batas interpretasi.
+
+\begin{table}[H]
+    \centering
+    \caption{Situs yang digunakan untuk pengujian eksperimental}
+    \label{tab:data-situs-eksperimen}
+    \small
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{|p{0.11\textwidth}|p{0.29\textwidth}|p{0.34\textwidth}|p{0.17\textwidth}|}
+        \hline
+        \textbf{Situs} & \textbf{Nama dan URL awal} & \textbf{Variasi yang diuji} & \textbf{Tanggal dan konfigurasi} \\ \hline
+        1 & Books to Scrape, \url{https://books.toscrape.com/} & Katalog buku, kategori, tautan detail, dan pagination dengan path; digunakan untuk mengamati relasi katalog. & \textit{25 November 2026, \texttt{maxDepth} : 3, dan \texttt{maxPages} : 100} \\ \hline
+        2 & Quotes to Scrape, \url{https://quotes.toscrape.com/} & Kartu kutipan, tautan penulis/tag, dan pagination berbasis path pada halaman HTML; endpoint JavaScript tidak diuji. & \textit{25 November 2026, \texttt{maxDepth} : 3, dan \texttt{maxPages} : 100} \\ \hline
+        3 & Scrape This Site -- Hockey Teams, \url{https://www.scrapethissite.com/pages/forms/} & Tabel NHL dan tautan pagination dengan parameter \texttt{page\_num}; kueri yang dihapus crawler menjadi uji batas normalisasi, bukan cakupan pagination penuh. & \textit{25 November 2026, \texttt{maxDepth} : 3, dan \texttt{maxPages} : 100} \\ \hline
+    \end{tabular}
+\end{table}
+
+Ringkasan metrik struktur dihitung dari tiga berkas DOT. Simpul path tidak mencakup simpul khusus \texttt{header} dan \texttt{footer}; derajat dan klasifikasi pada tabel dihitung dari sisi antarsimpul path. Derajat masuk berbobot menunjukkan jumlah bobot seluruh sisi yang menuju suatu halaman. Pada rumus tersebut, $v$ adalah halaman tujuan, $u$ adalah setiap halaman sumber yang memiliki sisi menuju $v$, $E$ adalah himpunan sisi graf, dan $w(u,v)$ adalah bobot sisi dari $u$ ke $v$. Dengan demikian, derajat masuk berbobot halaman $v$ dihitung sebagai $d^-_w(v)=\sum_{u:(u,v)\in E}w(u,v)$. Jumlah sisi dan total bobot mencakup seluruh sisi DOT, termasuk satu sisi global \texttt{header} pada graf Books to Scrape.
+
+Untuk Books to Scrape, graf memuat 100 path sumber berbeda yang menghasilkan sisi; karena batasnya \texttt{maxPages}=100, 100 halaman berhasil diproses tercermin sebagai sumber graf. Pada Quotes to Scrape dan Scrape This Site, jumlah sumber path berbeda masing-masing 66 dan 10, sehingga angka halaman pada tabel hanya batas bawah ($\geq 66$ dan $\geq 10$).
+
+\begin{table}[H]
+    \centering
+    \caption{Ringkasan metrik graf hasil crawling pada tiga situs}
+    \label{tab:ringkasan-situs-eksperimen}
+    \scriptsize
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{|p{0.07\textwidth}|p{0.14\textwidth}|p{0.09\textwidth}|p{0.14\textwidth}|p{0.25\textwidth}|p{0.20\textwidth}|}
+        \hline
+        \textbf{Situs} & \textbf{Halaman berhasil diproses} & \textbf{Simpul path} & \textbf{Sisi unik / total bobot} & \textbf{Derajat masuk berbobot tertinggi} & \textbf{Tanpa masuk / tanpa keluar / terisolasi} \\ \hline
+        1 & 100 & 588 & 3.881 / 4.797 & \url{/catalogue/category/books_1/index.html} (150) & 1 (\url{/}); 488; 0 \\ \hline
+        2 & $\geq 66$ & 157 & 1.340 / 2.627 & \url{/tag/inspirational/page/1} (108) & 0; 91; 0 \\ \hline
+        3 & $\geq 10$ & 11 & 58 / 122 & \url{/pages/forms} (51; loop diri: 50) & 0; 1 (\url{/robots.txt}); 0 \\ \hline
+    \end{tabular}
+\end{table}
+
+Tabel~\ref{tab:rekomendasi-eksperimen} merangkum saran untuk setiap situs berdasarkan sebaran tautan, menu atas dan bawah (\texttt{header}/\texttt{footer}), serta tautan yang perlu diperiksa. URL tanpa tautan keluar belum tentu menunjukkan halaman gagal; URL tersebut mungkin ditemukan sebagai tujuan tautan, tetapi belum sempat diproses.
+
+\begin{table}[H]
+    \centering
+    \caption{Rekomendasi struktur tautan pada tiga situs uji}
+    \label{tab:rekomendasi-eksperimen}
+    \scriptsize
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{|p{0.15\textwidth}|p{0.26\textwidth}|p{0.26\textwidth}|p{0.26\textwidth}|}
+        \hline
+        \textbf{Nama website} & \textbf{Sebaran tautan} & \textbf{Menu atas dan bawah} & \textbf{Tautan yang perlu dicek} \\ \hline
+        Books to Scrape & Kategori tertentu memiliki hingga 74 tautan keluar; kategori yang hanya mendapat satu tautan masuk perlu ditautkan dari halaman terkait jika penting. & Graf mencatat tautan header ke halaman utama, tetapi tidak dari footer. Verifikasi HTML dan tampilkan kategori utama di header serta tautan pendukung di footer. & URL \url{/} tidak memiliki tautan masuk karena merupakan URL awal; ini bukan indikasi halaman rusak. Tinjau tautan kategori yang berulang atau tidak relevan. \\ \hline
+        Quotes to Scrape & Tiga belas halaman hanya mendapat satu tautan masuk; tautkan tag atau penulis penting dari halaman kutipan terkait. & Tautan header/footer tidak terdeteksi. Verifikasi HTML dan pastikan halaman utama serta tag penting mudah diakses. & URL \url{/page/2} memiliki hingga 52 tautan keluar; tinjau kebutuhan tujuannya dan pertahankan tautan tag serta penulis yang relevan. \\ \hline
+        Scrape This Site (Hockey Teams) & Empat tujuan hanya mendapat satu tautan masuk; periksa relevansinya sebelum menambah tautan. & Tautan header/footer tidak terdeteksi. Verifikasi HTML sebelum mengubah navigasi. & URL \url{/pages/forms} tercatat menaut ke dirinya sendiri 50 kali, kemungkinan karena kueri pagination dihapus saat normalisasi. Periksa URL asli dan pisahkan \url{/robots.txt} dari analisis konten. \\ \hline
+    \end{tabular}
+\end{table}
+
+Gambar peta situs untuk situs Informatika UNPAR dan ketiga situs eksperimen ditempatkan pada Lampiran~\ref{lamp:graf-hasil} setelah pengujian benar-benar dijalankan. Pembahasan merujuk pada gambar dan daftar sisi beserta bobot agar temuan tidak hanya bergantung pada keterbacaan visualisasi.

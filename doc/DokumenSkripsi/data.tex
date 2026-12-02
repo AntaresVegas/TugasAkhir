@@ -80,7 +80,7 @@
 %\mode{sidangakhir} 	% untuk sidang 2 / sidang pada Skripsi 2(IF)
 %\mode{final} 			% untuk mencetak buku skripsi 
 %=============================================================================
-\mode{sidang}
+\mode{sidangakhir}
 
 %_____________________________________________________________________________
 %=============================================================================
@@ -133,12 +133,12 @@
 %=============================================================================
 \gambar{yes}
 %\gambar{no}
-%\tabel{yes}
-\tabel{no} 
-%\kode{yes}
-\kode{no} 
-%\notasi{yes}
-\notasi{no}
+\tabel{yes}
+%\tabel{no} 
+\kode{yes}
+%\kode{no} 
+\notasi{yes}
+%\notasi{no}
 %=============================================================================
 
 %_____________________________________________________________________________
@@ -234,8 +234,8 @@
 % - hilangkan tanda << & >>, dan isi sesuai dengan data anda
 % - langsung mulai setelah '{' awal, jangan mulai menulis di baris bawahnya
 %=============================================================================
-\abstrakINA{Situs web dengan banyak halaman dan tautan dapat sulit dipahami hanya dengan membuka halaman satu per satu. Skripsi ini merancang perangkat lunak lokal berbasis Java yang menerima satu URL awal dan melakukan web crawling dalam batas yang ditetapkan. Halaman yang ditemukan dipetakan ke dalam graf berarah berbobot: simpul mewakili path halaman atau bagian \texttt{header} dan \texttt{footer}, sisi menunjukkan tautan, dan bobot sisi menunjukkan jumlah tautan. Jsoup digunakan untuk membaca dokumen HTML, sedangkan Graphviz digunakan untuk membuat visualisasi dari berkas DOT. Pengujian fungsional direncanakan pada situs Informatika UNPAR dan dibandingkan dengan perangkat lunak sejenis. Pengujian eksperimental direncanakan pada tiga situs web lain. Hasil graf akan dianalisis sebagai dasar untuk menyusun rekomendasi. Nilai hasil pengujian dan rekomendasi akhir disajikan setelah perangkat lunak diuji.}
-\abstrakENG{A website with many pages and links can be difficult to understand by visiting each page one at a time. This thesis designs local Java software that accepts a starting URL and performs web crawling within defined limits. The discovered pages are represented as a directed weighted graph: nodes represent page paths or the \texttt{header} and \texttt{footer} sections, edges represent links, and edge weights show the number of links. Jsoup is used to read HTML documents, while Graphviz creates a visualization from DOT files. Functional testing is planned for the Informatics UNPAR website and will be compared with similar software. Experimental testing will use three other websites. The resulting graphs will be analyzed to support recommendations. Test measurements and final recommendations will be reported after the software is tested.}
+\abstrakINA{Penelitian ini mengembangkan perangkat lunak berbasis Java untuk membuat peta situs dari tautan internal. Crawler menerima URL awal dan batas crawling melalui CLI, mengambil HTML menggunakan Jsoup, lalu memproses URL dengan antrean FIFO. Relasi antarhalaman direpresentasikan sebagai graf berarah berbobot yang dapat disimpan dalam format DOT dan divisualisasikan sebagai gambar PNG menggunakan Graphviz. Tautan konten dibedakan dari tautan navigasi pada elemen \texttt{header} dan \texttt{footer}. Pengujian fungsional menunjukkan bahwa perangkat lunak berjalan sesuai kriteria yang ditetapkan. Perbandingan dengan perangkat lunak pembanding menunjukkan bahwa graf memuat path yang ditemukan oleh pembanding, sekaligus dapat mencakup tujuan tautan yang belum sempat di-crawl. Pengujian pada beberapa situs memperlihatkan bahwa struktur tautan dapat berbeda dan penghapusan parameter kueri saat normalisasi dapat menggabungkan URL pagination. Secara umum, perangkat lunak dapat memetakan relasi tautan internal dalam batas crawling yang ditentukan, dengan memperhatikan keterbatasan tersebut.}
+\abstrakENG{This study develops Java software to generate sitemaps from internal links. The crawler accepts a starting URL and crawl limits through a CLI, retrieves HTML using Jsoup, and processes URLs with a FIFO queue. Link relationships are represented as a directed weighted graph, which can be saved in DOT format and visualized as a PNG image using Graphviz. Content links are distinguished from navigation links in the \texttt{header} and \texttt{footer} elements. Functional testing indicates that the software operates according to the defined criteria. Comparison with a reference crawler shows that the graph contains paths found by the reference while also including link destinations that may not yet have been crawled. Tests on several websites demonstrate variations in link structure and show that removing query parameters during normalization can merge distinct pagination URLs. Overall, the software maps internal link relationships within the configured crawl limits, subject to these limitations.}
 %=============================================================================
 
 %_____________________________________________________________________________

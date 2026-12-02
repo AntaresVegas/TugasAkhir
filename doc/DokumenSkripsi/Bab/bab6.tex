@@ -1,0 +1,11 @@
+\chapter{Kesimpulan}
+\label{chap:kesimpulan}
+
+Berdasarkan perancangan, implementasi, dan pengujian yang telah dilakukan, kesimpulan penelitian ini adalah sebagai berikut.
+
+\begin{enumerate}
+    \item Crawler berbasis Java berhasil dibangun untuk menelusuri tautan internal melalui CLI. Crawler mengambil HTML dengan Jsoup, memproses URL menggunakan antrean FIFO, dan menerapkan batas kedalaman serta jumlah halaman. Pengujian fungsional F-01 sampai F-08 memenuhi kriteria penerimaan. Namun, crawler hanya menerapkan aturan \texttt{Disallow} untuk \texttt{User-agent: *} dan tidak mengambil tautan yang dibentuk oleh JavaScript.
+    \item Hubungan antarhalaman berhasil disajikan sebagai graf berarah berbobot. Simpul mewakili path halaman, sedangkan sisi menunjukkan tautan dari halaman sumber ke tujuan. Pengulangan tautan isi pada pasangan sumber-tujuan yang sama menambah bobot. Tautan dari \texttt{header} dan \texttt{footer} dicatat melalui simpul bersama dan setiap tujuan hanya dihitung satu kali untuk masing-masing bagian. Graf dapat disimpan dalam format DOT dan divisualisasikan sebagai PNG.
+    \item Pada perbandingan dengan Screaming Frog untuk situs Informatika UNPAR, graf perangkat lunak ini memuat 166 path, sedangkan hasil pembanding memuat 94 path unik. Seluruh 94 path pembanding ditemukan pada graf, sehingga \textit{recall} sebesar 100\%, presisi sebesar 56{,}63\%. Jika pembanding dibatasi pada 83 path berstatus HTTP 200, seluruhnya tetap ditemukan dan presisi menjadi 50\%. Hasil ini menunjukkan kesesuaian terhadap data pembanding, bukan kelengkapan mutlak seluruh halaman situs.
+    \item Pengujian pada tiga situs menghasilkan graf dengan ukuran yang berbeda. Books to Scrape memiliki 588 simpul path, 3.881 sisi unik, dan total bobot 4.797; Quotes to Scrape memiliki 157 simpul path, 1.340 sisi unik, dan total bobot 2.627; sedangkan Scrape This Site memiliki 11 simpul path, 58 sisi unik, dan total bobot 122.
+\end{enumerate}

@@ -21,14 +21,20 @@ Tag berfungsi sebagai penanda yang memberi tahu \textit{browser} mengenai jenis 
 
 Selain \textit{tag}, elemen HTML juga dapat memiliki atribut yang memberikan informasi tambahan terhadap elemen tersebut. Atribut dituliskan di dalam \textit{tag} pembuka dan umumnya terdiri dari nama atribut serta nilai atribut. Sebagai contoh, atribut \textit{href} pada elemen \texttt{<a>} digunakan untuk menentukan alamat tautan, sedangkan atribut \textit{src} pada elemen \texttt{<img>} digunakan untuk menentukan lokasi berkas gambar. Atribut lain seperti \textit{id} dan \textit{class} sering digunakan untuk memberi identitas atau pengelompokan elemen agar dapat diatur lebih lanjut menggunakan CSS atau diproses melalui JavaScript.
 
+Elemen semantik \texttt{<header>} digunakan untuk menandai konten pengantar atau navigasi bagi halaman maupun bagian tertentu, misalnya judul, identitas situs, atau menu navigasi. Elemen \texttt{<footer>} menandai informasi penutup bagi halaman maupun bagian tertentu, seperti informasi penulis, hak cipta, kontak, atau tautan terkait. Karena kedua elemen dapat digunakan pada halaman maupun bagian di dalamnya, sebuah dokumen dapat memiliki lebih dari satu \texttt{<header>} atau \texttt{<footer>}. Keduanya menjelaskan fungsi konten, bukan posisi visual; tata letaknya dapat diatur secara terpisah menggunakan CSS~\cite{duckett:11:htmlcss}.
+
+Dalam analisis peta situs, tautan di dalam \texttt{<header>} dan \texttt{<footer>} dapat dibedakan dari tautan pada konten utama. Pembedaan ini membantu memisahkan tautan navigasi yang digunakan bersama di berbagai halaman dari tautan yang berasal dari isi halaman tertentu. Pada penelitian ini, tautan dari masing-masing elemen dicatat melalui simpul sumber bersama \texttt{header} dan \texttt{footer}, sedangkan tautan konten menggunakan path halaman asal. Setiap tujuan pada masing-masing bagian navigasi dicatat paling banyak satu kali selama satu proses crawling.
+
 Struktur elemen yang saling bersarang ({\it nested elements}) memungkinkan terbentuknya hubungan hierarkis antar elemen. Dalam struktur ini, suatu elemen dapat menjadi induk bagi elemen lain yang berada di dalamnya. Misalnya, elemen \texttt{<body>} dapat memuat elemen \texttt{<div>}, kemudian elemen \texttt{<div>} tersebut dapat memuat elemen \texttt{<p>}, \texttt{<img>}, atau \texttt{<a>}. Hubungan bertingkat ini menjadi dasar penting dalam pembentukan struktur DOM karena \textit{browser} akan membaca dokumen HTML sebagai susunan \textit{node} yang saling terhubung.
 
 \begin{figure} [H]
 	\centering  
 	\includegraphics[scale=0.3]{../Gambar/TagHTML.png}
-	\caption[Gambar Tag pembuka dan penutup]{Contoh \textit{tag} pembuka dan penutup dokumen HTML} 
+	\caption[Gambar Tag pembuka dan penutup]{Bagian-bagian tag pembuka dan penutup HTML}
 	\label{fig:htmlpng} 
 \end{figure}
+
+Pada Gambar~\ref{fig:htmlpng}, tanda \texttt{<} disebut \textit{left-angle bracket} dan tanda \texttt{>} disebut \textit{right-angle bracket}; keduanya membatasi tag. Karakter \texttt{p} merupakan nama tag untuk elemen paragraf. Tanda \texttt{/} disebut \textit{forward slash} dan digunakan pada tag penutup. Dengan demikian, \texttt{<p>} merupakan \textit{opening tag} (tag pembuka), sedangkan \texttt{</p>} merupakan \textit{closing tag} (tag penutup). Teks di antara kedua tag tersebut adalah isi elemen.
 
 %\dtext{11-12} 
 
@@ -42,7 +48,7 @@ Bagian \texttt{<body>} pada Kode~\ref{kode:2:2:html-struktur} berisi konten utam
 
 Dengan demikian, Kode~\ref{kode:2:2:html-struktur} memperlihatkan bahwa dokumen HTML memiliki susunan yang hierarkis. Elemen \texttt{<html>} menjadi elemen induk, sedangkan \texttt{<head>} dan \texttt{<body>} menjadi elemen anak. Di dalam \texttt{<body>}, \textit{heading} dan paragraf menjadi bagian dari konten halaman. Susunan yang teratur ini memudahkan \textit{browser} membaca dokumen, menampilkan halaman secara benar, dan membentuk DOM karena setiap elemen memiliki posisi serta hubungan yang jelas di dalam hierarki dokumen.
 
-\begin{lstlisting}[language=html, caption=Contoh struktur dasar dokumen HTML yang terdiri dari deklarasi dokumen; elemen html; bagian head; yang berisi metadata dan title serta bagian body berisi heading dan paragraf sebagai konten utama halaman, label=kode:2:2:html-struktur]
+\begin{lstlisting}[language=html, caption={[Struktur dasar dokumen HTML]Contoh struktur dasar dokumen HTML yang terdiri dari deklarasi dokumen; elemen html; bagian head; yang berisi metadata dan title serta bagian body berisi heading dan paragraf sebagai konten utama halaman}, label=kode:2:2:html-struktur]
 	<!DOCTYPE html>
 	<html lang="en">
 	<head>
@@ -69,10 +75,17 @@ Sebagai contoh, elemen \texttt{<body>} dapat berperan sebagai \textit{parent} ba
 
 Hierarki ini penting karena menentukan bagaimana elemen saling berhubungan dan bagaimana struktur tersebut akan diproses menjadi DOM. Ketika \textit{browser} membaca dokumen HTML, setiap elemen akan direpresentasikan sebagai \textit{node} dalam struktur DOM. Hubungan \textit{parent}, \textit{child}, dan \textit{sibling} pada HTML akan menjadi dasar pembentukan hubungan antar \textit{node} di dalam DOM. Oleh karena itu, susunan elemen yang benar akan memudahkan \textit{browser} dalam memahami struktur dokumen dan menampilkan halaman web secara sesuai.
 
-Semakin kompleks halaman web, maka semakin dalam dan luas struktur hierarki yang terbentuk. Halaman yang memiliki banyak bagian, seperti header, navigasi, konten utama, sidebar, formulir, dan footer, akan menghasilkan struktur HTML yang lebih bercabang. Struktur hierarkis tersebut juga memengaruhi proses penelusuran elemen, baik dalam manipulasi DOM menggunakan JavaScript maupun dalam analisis struktur halaman menggunakan pendekatan \textit{traversal} seperti \textit{Depth First Search} (DFS).
+Semakin kompleks halaman web, semakin dalam dan luas struktur hierarki yang terbentuk. Bagian seperti header, navigasi, konten utama, sidebar, formulir, dan footer menghasilkan struktur HTML yang lebih bercabang. Pada penelitian ini, hierarki DOM menjadi konteks untuk memilih tautan berdasarkan elemen semantiknya; sistem tidak menelusuri seluruh DOM dengan DFS.
 
 %\dtext{13-14}
 
+
+\section{Cascading Style Sheets (CSS)}
+\label{sec:css}
+
+\textit{Cascading Style Sheets} (CSS) adalah bahasa lembar gaya yang digunakan untuk mengatur tampilan dokumen HTML, seperti warna, ukuran teks, jarak, dan tata letak. Aturan CSS terdiri atas selektor yang menentukan elemen sasaran serta deklarasi yang menetapkan properti dan nilainya~\cite{duckett:11:htmlcss}. Selektor dapat mengacu pada nama elemen, atribut, kelas, atau ID.
+
+Dalam penelitian ini, walau CSS tidak digunakan untuk mengatur tampilan situs yang di-crawl. Jsoup menggunakan sintaks selektor CSS untuk memilih elemen pada DOM; misalnya, selektor \texttt{a[href]} memilih elemen tautan yang memiliki atribut \texttt{href}~\cite{jsoup:26:jsoup}. Penggunaan selektor tersebut merupakan pencarian elemen, bukan penerapan gaya CSS atau pemilihan tautan berdasarkan tampilannya.
 
 \section{Document Object Model (DOM)}
 \label{sec:dom}
@@ -86,7 +99,7 @@ Menurut \textit{World Wide Web Consortium}, DOM menyediakan antarmuka standar un
 \subsection{Struktur DOM sebagai Tree}
 Struktur DOM berbentuk pohon (\textit{tree structure}) karena dokumen HTML disusun dari elemen-elemen yang saling berhubungan secara hierarkis. Dalam DOM, setiap bagian dokumen direpresentasikan sebagai \textit{node}, seperti \textit{node} dokumen, \textit{node} elemen, \textit{node} atribut, dan \textit{node} teks. Menurut Marini, DOM memodelkan dokumen sebagai kumpulan objek yang tersusun dalam struktur pohon sehingga setiap objek dapat diakses, ditelusuri, dan dimodifikasi melalui antarmuka pemrograman~\cite{marini:02:thedom}.
 
-Pada struktur tersebut, \textit{node} paling atas disebut \textit{root node}. Untuk dokumen HTML, elemen \texttt{<html>} umumnya menjadi akar utama yang menaungi elemen \texttt{<head>} dan \texttt{<body>}. Elemen \texttt{<head>} dapat memiliki anak seperti \texttt{<title>} atau \texttt{<meta>}, sedangkan elemen \texttt{<body>} dapat memiliki anak seperti \texttt{<div>}, \texttt{<h1>}, \texttt{<p>}, atau elemen lain yang membentuk isi halaman. Hubungan bertingkat ini membuat DOM dapat dipahami sebagai susunan induk dan anak antar elemen, sebagaimana ditunjukkan pada Gambar~\ref{fig:domtree}.
+Pada struktur tersebut, \textit{Document node} menjadi akar pohon DOM, sedangkan elemen \texttt{<html>} menjadi elemen utama di dalamnya. Elemen \texttt{<html>} menaungi \texttt{<head>} dan \texttt{<body>}; selanjutnya, kedua elemen tersebut dapat memiliki elemen turunan seperti \texttt{<title>}, \texttt{<meta>}, \texttt{<div>}, \texttt{<h1>}, dan \texttt{<p>}. Hubungan ini membentuk susunan bertingkat yang ditunjukkan pada Gambar~\ref{fig:domtree}.
 
 Setiap \textit{node} dalam DOM dapat memiliki beberapa jenis relasi, yaitu:
 \begin{itemize}
@@ -95,7 +108,7 @@ Setiap \textit{node} dalam DOM dapat memiliki beberapa jenis relasi, yaitu:
     \item Sibling (saudara), yaitu \textit{node} yang berada pada tingkat yang sama dan memiliki \textit{parent} yang sama.
 \end{itemize}
 
-Relasi \textit{parent}, \textit{child}, dan \textit{sibling} memungkinkan program menelusuri dokumen dari satu \textit{node} ke \textit{node} lain. Penelusuran dapat dilakukan dari \textit{root} menuju \textit{node} turunan, dari suatu \textit{node} menuju \textit{parent}, atau antar \textit{node} yang berada pada level yang sama. Dengan bentuk pohon tersebut, struktur DOM dapat dianalisis secara sistematis menggunakan metode \textit{traversal}, misalnya \textit{Depth First Search} (DFS), untuk membaca seluruh elemen dari akar hingga \textit{node}-\textit{node} turunannya.
+Relasi \textit{parent}, \textit{child}, dan \textit{sibling} menjelaskan susunan elemen dalam dokumen. Pada penelitian ini, DOM menjadi struktur yang dibaca Jsoup untuk memilih elemen tautan dan konteksnya.
 
 \begin{figure} [H]
 	\centering  
@@ -117,7 +130,7 @@ Beberapa jenis \textit{node} yang umum terdapat pada DOM antara lain:
     \item \textit{Comment node}, yaitu \textit{node} yang merepresentasikan komentar di dalam dokumen HTML. Node ini tidak ditampilkan sebagai konten utama halaman, tetapi tetap dapat menjadi bagian dari struktur dokumen.
 \end{itemize}
 
-Keberadaan berbagai jenis \textit{node} tersebut membuat DOM lebih kaya dibandingkan HTML mentah karena DOM tidak hanya menyimpan \textit{tag}, tetapi juga menyimpan teks, atribut, komentar, serta relasi antarbagian dokumen. Dengan demikian, analisis DOM dapat memberikan informasi yang lebih lengkap mengenai struktur halaman web. Pemahaman terhadap jenis \textit{node} diperlukan agar elemen-elemen yang relevan dapat dipilih dan dipetakan ke dalam representasi graf secara tepat.
+Keberadaan berbagai jenis \textit{node} tersebut membuat DOM lebih kaya dibandingkan HTML mentah karena DOM menyimpan elemen, teks, atribut, komentar, serta relasi antarbagian dokumen. Dalam penelitian ini, pemahaman jenis \textit{node} membantu menjelaskan struktur dokumen yang dibaca Jsoup; sistem hanya mengekstrak hyperlink dan tidak memetakan elemen DOM menjadi graf.
  
 %\dtext{15-16}
 
@@ -129,7 +142,7 @@ Jsoup merupakan \textit{library} Java yang digunakan untuk membaca, memproses, m
 
 Jsoup bekerja dengan cara mem-parsing kode HTML dan membentuk representasi dokumen yang menyerupai struktur DOM. Setelah dokumen diproses, elemen-elemen HTML dapat diakses berdasarkan \textit{tag}, atribut, teks, maupun relasi antar elemen. Hal ini membuat Jsoup banyak digunakan dalam pengolahan dokumen web, seperti ekstraksi informasi, pembersihan data HTML, analisis struktur halaman, dan pengambilan elemen tertentu dari sebuah halaman web.
 
-\begin{lstlisting}[language=java, caption=Potongan kode dengan fungsi mengambil \textit{homepage} Wikipedia lalu melakukan \textit{parse} menjadi DOM dan memilih judul berita dari bagian "Berita" ke dalam daftar Elemen, label=kode:2:2:jsoup-connect]
+\begin{lstlisting}[language=java, caption={[Koneksi dan pemilihan elemen dengan Jsoup]Potongan kode dengan fungsi mengambil \textit{homepage} Wikipedia lalu melakukan \textit{parse} menjadi DOM dan memilih judul berita dari bagian "Berita" ke dalam daftar Elemen}, label=kode:2:2:jsoup-connect]
 	Document doc = Jsoup.connect("https://en.wikipedia.org/").get();
 	log(doc.title());
 	Elements newsHeadlines = doc.select("#mp-itn b a");
@@ -205,19 +218,26 @@ Kelas \texttt{Element} merupakan representasi satu elemen HTML dalam struktur DO
     Metode ini digunakan untuk mendapatkan daftar elemen anak dari sebuah elemen tertentu.
 \end{itemize}
 
+\subsection{Ekstraksi Hyperlink untuk Web Crawling}
+Hyperlink pada halaman HTML umumnya dinyatakan melalui elemen \texttt{<a>} yang memiliki atribut \texttt{href}. Setelah dokumen diproses menjadi objek \texttt{Document}, Jsoup dapat memilih elemen tautan, misalnya menggunakan selektor CSS \texttt{a[href]}, kemudian membaca alamat tujuannya melalui atribut \texttt{href}. Nilai atribut tersebut dapat berupa URL absolut maupun URL relatif. Metode \texttt{absUrl("href")} menyelesaikan URL relatif berdasarkan URL dasar dokumen sehingga alamat tujuan dapat digunakan untuk pemeriksaan lingkup situs dan pencatatan hubungan antarhalaman~\cite{jsoup:26:jsoup}.
+
+Ekstraksi dilakukan pada setiap dokumen yang berhasil diambil. Tautan dalam \texttt{<header>} dan \texttt{<footer>} dikelompokkan ke simpul sumber khusus, sedangkan tautan lainnya dicatat dari \textit{URL path} halaman asal. Pada implementasi, pengulangan tautan isi pada pasangan sumber-tujuan sama menaikkan bobot; target \texttt{header} dan \texttt{footer} yang sama hanya dicatat satu kali per bagian selama satu crawl.
+
+Jsoup menyediakan fasilitas untuk mengambil dan mem-parsing satu dokumen serta mengekstraksi tautan di dalamnya, tetapi tidak dengan sendirinya menjalankan proses crawling berulang. Pengelolaan antrean URL, pemeriksaan URL yang sudah dikunjungi, pembatasan lingkup, serta pengambilan halaman berikutnya merupakan tanggung jawab mekanisme crawler yang menggunakan hasil ekstraksi Jsoup~\cite{jsoup:26:jsoup,manning:08:introir}.
+
 \subsection{Penggunaan Jsoup dalam Pemrosesan DOM}
-Dalam konteks pemrosesan DOM, Jsoup berperan sebagai alat bantu untuk mengubah dokumen HTML mentah menjadi objek dokumen yang dapat ditelusuri secara sistematis. Setiap elemen HTML yang telah diproses dapat diakses sebagai \textit{node} yang memiliki hubungan dengan elemen lain, seperti \textit{parent}, \textit{child}, dan \textit{sibling}. Relasi tersebut memungkinkan program membaca struktur halaman secara hierarkis tanpa harus memproses teks HTML secara manual.
+Jsoup mengubah dokumen HTML menjadi objek \texttt{Document} yang dapat dipilih dan dibaca melalui selektor. Elemen yang terpilih dapat memberikan URL tujuan dan konteksnya tanpa memproses teks HTML secara manual.
 
-Pada penelitian ini, Jsoup digunakan sebagai tahap awal untuk memperoleh struktur DOM dari dokumen HTML. Elemen-elemen yang dihasilkan oleh Jsoup dapat dipetakan menjadi \textit{node}, sedangkan hubungan antar elemen seperti \textit{parent} dan \textit{child} dapat dipetakan menjadi \textit{edge}. Contoh penggunaan Jsoup untuk melakukan \textit{parsing} HTML dan mengambil elemen DOM ditunjukkan pada Kode~\ref{kode:2:3:jsoup-dom}. Dengan demikian, Jsoup menjadi penghubung antara dokumen HTML mentah dan representasi graf yang dapat dianalisis serta divisualisasikan.
+Pada penelitian ini, Jsoup digunakan untuk mengambil halaman dan mengekstrak tautan. Selektor \texttt{header a[href]} dan \texttt{footer a[href]} memisahkan tautan navigasi bersama; setelah elemen tersebut dihapus, selektor \texttt{a[href]} mengambil tautan isi. Contoh penggunaan Jsoup untuk melakukan \textit{parsing} HTML dan memilih tautan ditunjukkan pada Kode~\ref{kode:2:3:jsoup-dom}. DOM tidak dipetakan menjadi simpul dan sisi keluaran; graf yang dibangun merepresentasikan relasi hyperlink antarhalaman.
 
-\begin{lstlisting}[language=java, caption=Menggunakan metode DOM setelah \textit{parsing} HTML ke dokumen, label=kode:2:3:jsoup-dom]
+\begin{lstlisting}[language=java, caption={[Ekstraksi tautan dengan Jsoup]Menggunakan metode DOM setelah \textit{parsing} HTML ke dokumen}, label=kode:2:3:jsoup-dom]
 	String url = "https://en.wikipedia.org/";
 	Document doc = Jsoup.connect(url).get();
 
 	Element content = doc.getElementById("content");
-	Elements links = content.getElementsByTag("a");
+	Elements links = content.select("a[href]");
 	for (Element link : links) {
-		String linkHref = link.attr("href");
+		String linkHref = link.absUrl("href");
 		String linkText = link.text();
 	}
 \end{lstlisting}
@@ -227,9 +247,9 @@ Penjelasan pada Kode~\ref{kode:2:3:jsoup-dom}, adalah sebagai berikut~\cite{jsou
     \item Baris pertama menyimpan alamat halaman Wikipedia dalam variabel \texttt{url}.
     \item Baris kedua mengambil dan melakukan \textit{parsing} HTML dari alamat tersebut, lalu menyimpan hasilnya sebagai objek \texttt{Document} pada variabel \texttt{doc}.
     \item Baris ketiga mencari elemen ber-ID \texttt{content} dalam dokumen dan menyimpannya dalam variabel \texttt{content}.
-    \item Baris keempat mengambil seluruh elemen bertag \texttt{a} di dalam elemen \texttt{content}, termasuk turunannya, lalu menyimpannya dalam kumpulan \texttt{links}.
+    \item Baris keempat mengambil seluruh elemen bertag \texttt{a} yang memiliki atribut \texttt{href} di dalam elemen \texttt{content}, termasuk turunannya, lalu menyimpannya dalam kumpulan \texttt{links}.
     \item Baris kelima memulai perulangan untuk mengakses setiap elemen tautan dalam \texttt{links} melalui variabel \texttt{link}.
-    \item Baris keenam membaca nilai atribut \texttt{href} dan menyimpannya dalam \texttt{linkHref}. Nilai ini dapat berupa URL relatif maupun absolut.
+    \item Baris keenam memperoleh URL absolut dari atribut \texttt{href} berdasarkan URL dasar dokumen dan menyimpannya dalam \texttt{linkHref}. Penyelesaian URL relatif ini memudahkan pemeriksaan tujuan tautan sebelum dimasukkan ke proses crawling.
     \item Baris ketujuh mengambil isi teks tautan beserta teks elemen turunannya tanpa menyertakan \textit{tag} HTML, lalu menyimpannya dalam \texttt{linkText}.
     \item Baris kedelapan menutup blok perulangan.
 \end{enumerate}
@@ -237,99 +257,103 @@ Penjelasan pada Kode~\ref{kode:2:3:jsoup-dom}, adalah sebagai berikut~\cite{jsou
 Contoh tersebut mengasumsikan bahwa elemen ber-ID \texttt{content} tersedia. Jika elemen tidak ditemukan, variabel \texttt{content} bernilai \texttt{null} sehingga perlu diperiksa sebelum metode \texttt{getElementsByTag} dipanggil.
 
 \section{Struktur Data Tree}
-Bagian ini menjelaskan konsep struktur data \textit{tree} dan penerapannya untuk menggambarkan hierarki elemen pada DOM.
+Bagian ini menjelaskan konsep umum struktur data \textit{tree} sebagai dasar untuk memahami hubungan hierarkis dalam dokumen.
 
 \subsection{Pengertian Tree}
 Tree adalah struktur data hierarkis yang terdiri dari sekumpulan \textit{node} dan hubungan antar \textit{node} \cite{cormen:22:introalgo}. Node paling atas dalam \textit{tree} disebut \textit{root}, sedangkan \textit{node} yang berada di bawah \textit{node} lain disebut \textit{child}. Node yang memiliki \textit{child} disebut \textit{parent}, sementara \textit{node} yang tidak memiliki \textit{child} disebut leaf. Struktur \textit{tree} digunakan untuk merepresentasikan hubungan bertingkat, yaitu satu \textit{node} dapat memiliki beberapa \textit{node} turunan.
 
 Secara konsep, \textit{tree} merupakan bentuk khusus dari graf yang tidak memiliki siklus dan memiliki hubungan hierarkis yang jelas. Setiap \textit{node} dalam \textit{tree}, kecuali \textit{root}, memiliki satu \textit{parent}. Karakteristik ini membuat \textit{tree} cocok digunakan untuk memodelkan struktur yang tersusun secara bertingkat, seperti struktur folder, organisasi data, ekspresi matematika, dan dokumen HTML.
 
-\subsection{Tree pada Struktur DOM}
-DOM memiliki karakteristik yang menyerupai \textit{tree} karena setiap elemen dalam dokumen HTML tersusun secara hierarkis. Elemen \texttt{<html>} biasanya menjadi \textit{root}, sedangkan elemen \texttt{<head>} dan \texttt{<body>} menjadi \textit{child} dari elemen tersebut. Selanjutnya, elemen-elemen lain seperti \texttt{<div>}, \texttt{<p>}, \texttt{<img>}, dan \texttt{<a>} dapat menjadi turunan dari elemen \texttt{<body>} atau elemen lain di dalamnya.
-
-Pemahaman mengenai \textit{tree} penting dalam penelitian ini karena struktur DOM yang berbentuk \textit{tree} dapat ditelusuri menggunakan algoritma \textit{traversal}. Salah satu algoritma yang sesuai untuk struktur seperti ini adalah DFS, karena DFS menelusuri \textit{node} secara mendalam dari \textit{root} menuju leaf sebelum kembali ke cabang lain. Dengan demikian, konsep \textit{tree} menjadi dasar untuk memahami hubungan antara DOM, graf, dan proses \textit{traversal}.
+\subsection{Kaitan Tree dengan Proses Crawling}
+Tree menggambarkan hubungan antar elemen dalam satu dokumen HTML, sedangkan graf peta situs menggambarkan hubungan antar URL. Pada penelitian ini, Jsoup memilih tautan dari elemen \texttt{a[href]} pada DOM. Setelah itu, BFS memproses URL tujuan menggunakan antrean FIFO; BFS tidak digunakan untuk menelusuri \textit{node} DOM. Dengan demikian, tree membantu menjelaskan letak elemen tautan, sedangkan graf dan BFS digunakan untuk memetakan serta menelusuri halaman.
 
 \section{Struktur Data Graf}
-Bagian ini membahas konsep graf, representasinya, graf berarah, penerapannya untuk memodelkan DOM, serta metode \textit{traversal} yang dapat digunakan.
+Bagian ini membahas konsep dan representasi graf, graf berarah dan berbobot, serta BFS yang digunakan untuk menelusuri tautan antarhalaman.
 
 \subsection{Pengertian Graf}
-Graf adalah struktur data yang terdiri dari simpul ({\it node} atau {\it vertex}) dan sisi ({\it edge}) yang menghubungkan simpul-simpul tersebut. Dalam kajian algoritma, graf umumnya dinyatakan sebagai pasangan himpunan $G=(V,E)$, dengan $V$ sebagai himpunan simpul dan $E$ sebagai himpunan sisi yang merepresentasikan hubungan antar simpul~\cite{cormen:22:introalgo}. Setiap simpul dapat menggambarkan suatu objek, sedangkan sisi menunjukkan adanya relasi atau keterhubungan antara dua objek.
+Graf adalah struktur data yang terdiri dari simpul ({\it node} atau {\it vertex}) dan sisi ({\it edge}) yang menghubungkan simpul-simpul tersebut. Graf dinotasikan dengan $G$, dengan $V$ sebagai himpunan simpul dan $E$ sebagai himpunan sisi yang merepresentasikan hubungan antar simpul. Dengan notasi tersebut, graf dinyatakan sebagai pasangan himpunan $G=(V,E)$~\cite{cormen:22:introalgo}. Setiap simpul dapat menggambarkan suatu objek, sedangkan sisi menunjukkan adanya relasi atau keterhubungan antara dua objek.
 
 Menurut Cormen, graf banyak digunakan untuk memodelkan berbagai jenis hubungan dalam komputasi karena bentuknya fleksibel dan dapat merepresentasikan struktur yang sederhana maupun kompleks~\cite{cormen:22:introalgo}. Sebagai contoh, simpul dapat merepresentasikan kota, halaman web, pengguna, proses, atau elemen dalam dokumen, sedangkan sisi dapat merepresentasikan jalan, tautan, hubungan sosial, komunikasi antar proses, atau hubungan induk-anak antar elemen.
 
 Graf dapat dibedakan berdasarkan karakteristik sisinya. Pada graf tidak berarah, hubungan antar simpul tidak memiliki arah tertentu sehingga relasi antara dua simpul dianggap berlaku dua arah. Sebaliknya, pada graf berarah, setiap sisi memiliki arah dari satu simpul ke simpul lainnya. Selain itu, graf juga dapat memiliki bobot pada sisi untuk menyatakan nilai tertentu, seperti jarak, biaya, waktu, atau tingkat hubungan antar simpul.
 
-Dalam konteks penelitian ini, konsep graf digunakan untuk merepresentasikan struktur DOM dari dokumen HTML. Setiap elemen HTML dapat dipandang sebagai simpul, sedangkan hubungan antara elemen induk dan elemen anak dapat dipandang sebagai sisi. Dengan pemodelan tersebut, struktur halaman web dapat dianalisis menggunakan konsep teori graf, seperti hubungan antar \textit{node}, arah hubungan, dan proses \textit{traversal}.
+Dalam penelitian ini, graf digunakan untuk merepresentasikan hubungan hyperlink antarhalaman. Simpul mewakili path halaman atau sumber navigasi bersama, sedangkan sisi berarah menunjukkan tautan dari sumber ke tujuan. DOM tetap digunakan sebagai struktur dokumen untuk mengekstrak hyperlink, bukan sebagai graf yang divisualisasikan.
 
 \subsection{Representasi Graf}
 Representasi graf adalah cara menyimpan struktur graf agar dapat diproses oleh komputer. Dalam implementasi algoritma, graf tidak cukup hanya didefinisikan sebagai himpunan simpul dan sisi, tetapi perlu direpresentasikan dalam bentuk data tertentu. Dua bentuk representasi graf yang umum digunakan adalah adjacency matrix dan adjacency list~\cite{cormen:22:introalgo}.
 
 Adjacency matrix merepresentasikan graf dalam bentuk matriks dua dimensi. Setiap baris dan kolom mewakili simpul, sedangkan nilai pada sel matriks menunjukkan ada atau tidaknya sisi antara dua simpul. Representasi ini mudah dipahami dan efisien untuk memeriksa hubungan langsung antar simpul, tetapi dapat menggunakan ruang penyimpanan yang besar jika jumlah simpul banyak dan jumlah sisi sedikit.
 
-Adjacency list merepresentasikan graf dengan menyimpan daftar tetangga untuk setiap simpul. Setiap simpul memiliki daftar \textit{node} lain yang terhubung dengannya. Representasi ini lebih hemat ruang untuk graf yang memiliki jumlah sisi relatif sedikit dibandingkan jumlah kemungkinan sisi. Dalam konteks DOM, adjacency list sesuai digunakan karena setiap elemen biasanya hanya memiliki hubungan langsung dengan sejumlah \textit{child} tertentu, bukan dengan seluruh elemen dalam dokumen.
+Adjacency list merepresentasikan graf dengan menyimpan daftar tetangga untuk setiap simpul. Setiap simpul memiliki daftar \textit{node} lain yang terhubung dengannya. Representasi ini lebih hemat ruang untuk graf yang memiliki jumlah sisi relatif sedikit dibandingkan jumlah kemungkinan sisi. Pada peta situs, representasi tersebut dapat digunakan jika relasi tautan jauh lebih sedikit daripada seluruh pasangan halaman yang mungkin.
+
+Pada implementasi peta situs yang dibahas pada Bab~\ref{chap:implementasi-pengujian}, graf tidak disimpan sebagai matriks atau adjacency list eksplisit. Kelas \texttt{GraphModel} menyimpan simpul dan sisi dalam dua objek \texttt{ArrayList}, sedangkan \texttt{GraphNode} menyimpan ID dan label simpul dan \texttt{GraphEdge} menyimpan ID sumber, ID tujuan, serta bobot integer. Saat sisi ditambahkan, program menelusuri daftar sisi untuk mencari pasangan ID sumber-tujuan yang sama; jika ditemukan, bobot dinaikkan, dan jika tidak, sisi baru ditambahkan. Dengan demikian, uraian adjacency matrix dan adjacency list pada subbab ini merupakan konsep umum, bukan nama struktur data yang dipakai langsung oleh implementasi.
 
 \subsection{Graf Berarah}
-Graf berarah ({\it directed graph} atau {\it digraph}) adalah graf yang setiap sisinya memiliki arah tertentu. Pada graf berarah, sisi tidak hanya menunjukkan bahwa dua simpul saling terhubung, tetapi juga menunjukkan arah hubungan dari satu simpul menuju simpul lainnya. Secara formal, sisi pada graf berarah dapat dinyatakan sebagai pasangan terurut $(u,v)$, yang berarti sisi tersebut berawal dari simpul $u$ dan menuju simpul $v$~\cite{cormen:22:introalgo}.
+Graf berarah ({\it directed graph} atau {\it digraph}) adalah graf yang setiap sisinya memiliki arah tertentu. Pada graf berarah, sisi tidak hanya menunjukkan bahwa dua simpul saling terhubung, tetapi juga menunjukkan arah hubungan dari satu simpul menuju simpul lainnya. Misalkan $u$ adalah simpul asal dan $v$ simpul tujuan; sisi berarah dari $u$ menuju $v$ dinyatakan sebagai pasangan terurut $(u,v)$~\cite{cormen:22:introalgo}.
 
 Berbeda dengan graf tidak berarah, hubungan pada graf berarah tidak selalu berlaku dua arah. Jika terdapat sisi dari simpul $u$ ke simpul $v$, maka hal tersebut tidak secara otomatis berarti terdapat sisi dari simpul $v$ ke simpul $u$. Oleh karena itu, arah sisi menjadi informasi penting dalam memahami pola hubungan antar simpul. Konsep ini banyak digunakan untuk memodelkan hubungan yang memiliki alur, urutan, atau ketergantungan, seperti tautan antar halaman web, aliran data, proses kerja, maupun struktur hierarkis.
 
-Dalam konteks DOM, hubungan antara \textit{parent} dan \textit{child} memiliki arah yang jelas, yaitu dari \textit{node} induk menuju \textit{node} anak. Misalnya, elemen \texttt{<html>} memiliki hubungan ke elemen \texttt{<head>} dan \texttt{<body>}, kemudian elemen \texttt{<body>} dapat memiliki hubungan ke elemen \texttt{<div>}, \texttt{<p>}, atau elemen lainnya. Arah hubungan tersebut menunjukkan bahwa suatu elemen berada di bawah elemen lain dalam struktur dokumen.
-
-Pemodelan DOM sebagai graf berarah membantu menunjukkan alur hubungan antar elemen secara lebih terstruktur. Dengan menggunakan arah sisi, proses penelusuran dapat dilakukan dari \textit{root node} menuju \textit{node}-\textit{node} turunannya. Hal ini penting dalam analisis struktur halaman web karena urutan dan arah hubungan antar elemen memengaruhi cara DOM dibaca, divisualisasikan, dan ditelusuri menggunakan algoritma \textit{traversal} seperti \textit{Depth First Search}. Contoh bentuk graf berarah sederhana yang terdiri dari \textit{node} dan \textit{edge} ditunjukkan pada Gambar~\ref{fig:digraph}.
+Pada peta situs penelitian ini, sisi berarah menunjukkan tautan dari halaman atau sumber navigasi menuju halaman tujuan. Jika terdapat sisi dari $u$ ke $v$, hal tersebut tidak serta-merta berarti terdapat sisi balik dari $v$ ke $u$. Contoh graf berarah sederhana ditunjukkan pada Gambar~\ref{fig:digraph}.
 
 \begin{figure} [H]
 	\centering  
 	\includegraphics[scale=0.65]{../Gambar/digraph2.png}
-	\caption[Contoh graf berarah sederhana (\textit{node} dan \textit{edge})]{Contoh graf berarah sederhana (\textit{node} dan \textit{edge})} 
+	\caption[Contoh graf berarah sederhana]{Contoh graf berarah dengan enam simpul, arah sisi, dan satu sisi yang kembali ke simpul 6} 
 	\label{fig:digraph} 
 \end{figure}
 
-\subsection{Representasi DOM sebagai graf}
-Struktur DOM dapat direpresentasikan sebagai graf dengan cara memetakan setiap elemen HTML sebagai \textit{node} dan hubungan \textit{parent-child} sebagai \textit{edge}. Dalam representasi ini, elemen \textit{root} seperti \texttt{<html>} menjadi \textit{node} awal, sedangkan elemen-elemen turunannya seperti \texttt{<head>}, \texttt{<body>}, \texttt{<div>}, \texttt{<p>}, dan elemen lain menjadi \textit{node} yang terhubung melalui \textit{edge}.
+\subsection{Graf Berbobot}
+Graf berbobot adalah graf yang setiap sisinya memiliki nilai atau bobot tertentu. Pada graf berbobot, $V$ menyatakan himpunan simpul, $E$ menyatakan himpunan sisi, dan $w$ menyatakan fungsi yang memberikan bobot kepada setiap sisi. Graf berbobot dinotasikan dengan $G$ dan, dengan definisi tersebut, dapat ditulis sebagai $G=(V,E,w)$~\cite{cormen:22:introalgo}. Bobot dapat menyatakan informasi yang relevan terhadap hubungan antar simpul, misalnya jarak, biaya, waktu, atau banyaknya kemunculan suatu hubungan.
 
-Karena hubungan antar elemen dalam DOM memiliki arah dari \textit{parent} menuju \textit{child}, struktur DOM lebih sesuai dimodelkan sebagai graf berarah. Setiap \textit{edge} menunjukkan hubungan hierarkis antara dua elemen. Misalnya, hubungan dari \texttt{<body>} ke \texttt{<div>} menunjukkan bahwa elemen \texttt{<div>} berada di dalam elemen \texttt{<body>}. Dengan pemetaan ini, struktur HTML yang semula berbentuk dokumen teks dapat dianalisis sebagai struktur \textit{node} dan \textit{edge}.
+Contoh graf berbobot ditunjukkan pada Gambar~\ref{fig:weighted-graph}. Simpul diberi label $a$ sampai $i$, sedangkan angka di dekat setiap sisi menyatakan bobot sisi tersebut. Sebagai contoh, sisi yang menghubungkan simpul $a$ dan $b$ berbobot 4, sementara sisi antara $d$ dan $f$ berbobot 14. Sisi berwarna biru membentuk salah satu pohon merentang minimum, yaitu himpunan sisi dengan total bobot minimum yang menghubungkan seluruh simpul tanpa membentuk siklus. Pada gambar, total bobot sisi biru adalah 37~\cite{cormen:22:introalgo}.
 
-Representasi DOM sebagai graf mempermudah proses analisis dan visualisasi struktur halaman web. Melalui pendekatan graf, hubungan antar elemen dapat ditelusuri menggunakan algoritma \textit{traversal} seperti DFS. Selain itu, representasi ini juga mempermudah pembuatan visualisasi menggunakan Graphviz karena struktur DOM dapat diubah ke dalam format DOT dan ditampilkan sebagai diagram graf.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{../Gambar/WeightedGraph.png}
+    \caption{Contoh graf berbobot}
+    \label{fig:weighted-graph}
+\end{figure}
 
-\subsection{Pengertian Traversal Graf}
-Traversal graf adalah proses mengunjungi setiap \textit{node} dalam graf secara sistematis berdasarkan aturan tertentu. Proses ini dilakukan untuk menelusuri hubungan antar \textit{node} sehingga seluruh struktur graf dapat diproses tanpa ada \textit{node} yang terlewat. Dalam kajian algoritma, \textit{traversal} menjadi langkah penting karena banyak permasalahan graf membutuhkan proses pemeriksaan \textit{node} dan \textit{edge}, misalnya untuk mencari jalur, menentukan keterhubungan, menemukan komponen, atau menganalisis struktur hubungan antar objek~\cite{cormen:22:introalgo}.
+Contoh pada Gambar~\ref{fig:weighted-graph} merupakan graf tak berarah karena sisi-sisinya tidak memiliki panah.
 
-Pada proses \textit{traversal}, suatu \textit{node} biasanya dipilih sebagai titik awal, kemudian algoritma akan menelusuri \textit{node}-\textit{node} lain yang terhubung melalui \textit{edge}. Urutan kunjungan \textit{node} bergantung pada metode \textit{traversal} yang digunakan. Beberapa metode \textit{traversal} yang umum digunakan adalah {\it Breadth-First Search} (BFS) dan {\it Depth-First Search} (DFS). BFS menelusuri \textit{node} berdasarkan tingkat kedekatan dari \textit{node} awal, sedangkan DFS menelusuri \textit{node} secara mendalam hingga mencapai cabang terdalam sebelum kembali ke \textit{node} sebelumnya.
+\subsubsection{Graf Berbobot Berarah}
+Pada graf berbobot berarah, sisi dinyatakan sebagai pasangan terurut $(u,v)$ yang menunjukkan hubungan dari simpul sumber $u$ menuju simpul tujuan $v$. Fungsi bobot $w(u,v)$ memberikan nilai pada sisi tersebut. Sisi berlawanan $(v,u)$ merupakan sisi yang berbeda, dapat tidak tersedia, dan dapat memiliki bobot yang berbeda dari $w(u,v)$~\cite{cormen:22:introalgo}.
 
-Dalam penelitian ini, traversal digunakan pada dua proses yang berbeda. Pada proses crawling, halaman web dipandang sebagai \textit{node} dan tautan antarhalaman sebagai \textit{edge}. Pada proses pelengkap, elemen HTML dipandang sebagai \textit{node} dan hubungan \textit{parent-child} sebagai \textit{edge} untuk membentuk graf DOM. Pemilihan algoritma traversal disesuaikan dengan tujuan masing-masing proses.
+Gambar~\ref{fig:weighted-digraph} memperlihatkan graf berbobot berarah dengan simpul 1 sampai 6. Arah panah menunjukkan arah sisi, sedangkan angka di dekat panah menunjukkan bobotnya. Sebagai contoh, sisi $(3,6)$ berbobot $-8$, sedangkan sisi $(6,3)$ berbobot 10. Keduanya merupakan sisi berbeda meskipun menghubungkan pasangan simpul yang sama. Nilai negatif pada gambar merupakan contoh bobot untuk model umum; dalam peta situs penelitian ini, bobot menyatakan jumlah kemunculan tautan isi dan bernilai positif.
 
-\subsection{Breadth-First Search}
-\textit{Breadth-First Search} (BFS) adalah metode \textit{traversal} yang telusuri graf per tingkat. BFS akan berkunjung ke semua \textit{node} yang paling dekat dengan \textit{node} awal terlebih dahulu, baru kemudian lanjut ke tingkat berikutnya. Jika penelusuran mulai dari elemen \texttt{<html>}, BFS akan memeriksa \texttt{<head>} dan \texttt{<body>} lebih dulu sebelum masuk ke elemen-elemen yang ada di dalam keduanya~\cite{cormen:22:introalgo}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{../Gambar/WeightedDiGraph.png}
+    \caption{Contoh graf berbobot berarah dengan bobot pada setiap sisi}
+    \label{fig:weighted-digraph}
+\end{figure}
 
-Untuk mengatur urutan tersebut, BFS memakai struktur data antrean (\textit{queue}). Setiap \textit{node} yang baru ditemukan dimasukkan ke bagian belakang antrean, sedangkan \textit{node} yang akan diproses diambil dari bagian depan. Cara kerjanya mirip antrean biasa: yang masuk lebih dulu akan diproses lebih dulu. Pola ini membuat BFS lebih cocok ketika kita mau melihat struktur berdasarkan level atau mencari jalur dengan jumlah sisi paling sedikit pada graf yang tidak berbobot~\cite{cormen:22:introalgo}.
+Peta situs penelitian ini juga menggunakan graf berbobot berarah: arah sisi menunjukkan tautan dari sumber ke tujuan, sedangkan bobot sisi isi menunjukkan jumlah kemunculan pasangan tautan tersebut. Model peta situs dijelaskan pada subbab berikutnya.
 
-Pada proses crawling, halaman dipandang sebagai \textit{node} dan tautan sebagai \textit{edge}. Dengan antrean FIFO, BFS memproses halaman berdasarkan kedalamannya dari URL awal: halaman yang ditemukan langsung dari URL awal diproses sebelum halaman yang berada lebih dalam. Jika jumlah halaman dibatasi, urutan ini mengutamakan cakupan halaman pada tingkat awal sejauh batas yang ditetapkan memungkinkan. Tujuan perangkat lunak adalah menelusuri situs secara sistematis mulai dari satu halaman awal dan mengikuti halaman-halaman yang ditautkan. Karena itu, BFS dipilih untuk crawling agar penelusuran melebar lebih dahulu sebelum masuk ke subhalaman yang lebih dalam~\cite{cormen:22:introalgo,manning:08:introir}.
+\subsection{Model Graf Peta Situs}
+Pada peta situs penelitian ini, $P$ menyatakan himpunan \textit{URL path} halaman yang ditemukan selama crawling. Simpul khusus $h$ dan $f$ masing-masing mewakili area \texttt{header} dan \texttt{footer}; keduanya bukan URL halaman, melainkan representasi agregat untuk tautan yang ditemukan pada elemen \texttt{<header>} dan \texttt{<footer>}. Himpunan simpul peta situs, yang dinotasikan dengan $V$, terdiri atas seluruh anggota $P$ beserta simpul khusus $h$ dan $f$; karena itu, $V=P\cup\{h,f\}$.
+
+Pada model ini, $u$ menyatakan simpul sumber hyperlink dan $v$ menyatakan simpul halaman tujuan. Sisi berarah dari sumber $u$ menuju tujuan $v$ dinotasikan sebagai pasangan terurut $(u,v)$. Untuk tautan pada isi halaman, $u$ adalah \textit{URL path} halaman asal. Untuk tautan di area \texttt{<header>} atau \texttt{<footer>}, $u$ masing-masing adalah simpul khusus \texttt{header} atau \texttt{footer}. Arah sisi mengikuti arah navigasi dari tautan sumber ke halaman yang dituju; keberadaan sisi $(u,v)$ tidak menyiratkan sisi balik $(v,u)$.
+
+Untuk tautan isi, bobot $w(u,v)$ menyatakan jumlah kemunculan tautan yang tercatat dari sumber $u$ ke tujuan $v$; pengulangan pasangan yang sama digabungkan menjadi satu sisi. Tautan pada setiap bagian \texttt{header} dan \texttt{footer} memakai simpul sumber khusus, tetapi target yang sama dicatat paling banyak satu kali per bagian selama satu crawl. Karena itu, bobot navigasi bersama tidak menyatakan frekuensi kemunculannya di semua halaman. Model ini menjadi dasar pembentukan peta situs pada Bab~\ref{chap:analisis}.
+
+\subsection{Traversal Graf}
+\textit{Graph traversal} adalah proses mengunjungi simpul-simpul graf secara sistematis dengan mengikuti sisi yang menghubungkannya. Proses umumnya dimulai dari satu simpul dan menggunakan penanda kunjungan agar simpul yang sama tidak diproses berulang~\cite{cormen:22:introalgo}.
+
+\subsubsection{Antrean FIFO dan Tumpukan LIFO}
+\label{subsubsec:queue-stack}
+Antrean (\textit{queue}) menambahkan elemen di bagian belakang dan mengambilnya dari bagian depan. Urutan ini mengikuti prinsip FIFO (\textit{First In, First Out}). Tumpukan (\textit{stack}) menambahkan dan mengambil elemen dari sisi yang sama, sehingga elemen terakhir yang masuk menjadi yang pertama diambil, sesuai prinsip LIFO (\textit{Last In, First Out}). BFS menggunakan antrean FIFO; DFS merupakan contoh algoritma yang menggunakan tumpukan LIFO~\cite{cormen:22:introalgo}.
+
+\subsubsection{Breadth-First Search}
+\textit{Breadth-First Search} (BFS) mengunjungi simpul menurut jaraknya dari simpul awal. BFS mengunjungi tetangga langsung terlebih dahulu, kemudian melanjutkan ke simpul pada tingkat berikutnya. Pada peta situs, simpul adalah path halaman dan sisi adalah tautan, sehingga BFS memproses halaman yang ditemukan pada tingkat awal sebelum halaman yang lebih jauh dari URL awal~\cite{cormen:22:introalgo}.
+
+BFS mengambil simpul berikutnya dari bagian depan antrean FIFO dan menambahkan tetangga yang belum dikunjungi ke bagian belakang antrean. Pada crawler penelitian ini, URL ditemukan dari tautan pada halaman yang sedang diproses. Antrean FIFO memprioritaskan halaman yang ditemukan lebih awal; batas kedalaman membatasi tingkat tautan yang dijadwalkan, sedangkan batas halaman membatasi jumlah URL yang dijadwalkan. Ilustrasi proses BFS pada graf ditunjukkan pada Gambar~\ref{fig:bfs}~\cite{cormen:22:introalgo,manning:08:introir}.
 
 \begin{figure}[H]
     \centering
     \includegraphics[scale=0.65]{../Gambar/BFS.png}
-    \caption[Ilustrasi proses BFS pada graf tak berarah]{Ilustrasi BFS pada graf tak berarah. Setiap panel menunjukkan graf dan antrean pada awal iterasi; angka pada simpul dan antrean menyatakan jarak dari simpul awal. Area jingga menandai frontier (simpul dalam antrean), sedangkan area biru muda menandai simpul yang telah dikeluarkan dari antrean. Simpul dan sisi jingga menyoroti pemrosesan pada iterasi sebelumnya, sementara sisi biru menunjukkan pohon BFS yang terbentuk.}
+    \caption[Ilustrasi proses BFS pada graf tak berarah]{Ilustrasi BFS pada graf tak berarah. Panel menunjukkan simpul yang telah dikunjungi, simpul dalam antrean $Q$, dan jarak dari simpul awal pada setiap iterasi.}
     \label{fig:bfs}
-\end{figure}
-
-\subsection{Depth-First Search}
-{\it Depth-First Search} (DFS) adalah metode \textit{traversal} graf yang bekerja dengan menelusuri suatu simpul hingga ke bagian terdalam terlebih dahulu sebelum kembali ke simpul sebelumnya. Sesuai dengan namanya, DFS akan memilih untuk bergerak lebih dalam pada graf selama masih terdapat sisi yang belum dieksplorasi dari simpul yang sedang dikunjungi.
-
-Menurut Cormen, DFS mengeksplorasi sisi-sisi yang keluar dari simpul yang paling baru ditemukan dan masih memiliki sisi yang belum diperiksa. Jika seluruh sisi dari simpul tersebut telah dieksplorasi, proses pencarian akan melakukan {\it backtracking}, yaitu kembali ke simpul asal tempat simpul tersebut ditemukan untuk melanjutkan eksplorasi sisi lain yang belum dikunjungi~\cite{cormen:22:introalgo}. Proses ini berlanjut hingga seluruh simpul yang dapat dicapai dari simpul awal berhasil ditemukan. Apabila masih terdapat simpul lain yang belum ditemukan, DFS akan memilih simpul tersebut sebagai sumber baru dan mengulangi proses pencarian sampai seluruh simpul dalam graf telah diperiksa.
-
-Dalam prosesnya, DFS juga mencatat hubungan pendahulu ({\it predecessor}) dari setiap simpul yang ditemukan. Ketika suatu simpul baru ditemukan dari simpul lain, hubungan tersebut dicatat sebagai bagian dari struktur hasil pencarian. Pada graf yang tidak seluruh simpulnya terhubung dari satu sumber, DFS dapat menghasilkan beberapa pohon pencarian, sehingga hasil keseluruhannya disebut sebagai {\it depth-first forest}. Sisi-sisi yang membentuk hubungan pendahulu tersebut dikenal sebagai {\it tree edges}~\cite{cormen:22:introalgo}.
-
-DFS menggunakan penandaan warna untuk menunjukkan status setiap simpul selama proses \textit{traversal}. Simpul yang belum dikunjungi diberi warna putih, simpul yang sedang diproses diberi warna abu-abu, dan simpul yang seluruh sisi keluarnya telah selesai diperiksa diberi warna hitam. Selain itu, DFS juga mencatat dua waktu pada setiap simpul, yaitu waktu penemuan ({\it discovery time}) ketika simpul pertama kali dikunjungi dan waktu penyelesaian ({\it finishing time}) ketika seluruh daftar ketetanggaan simpul tersebut telah selesai diperiksa. Informasi ini berguna untuk memahami urutan \textit{traversal} dan struktur hubungan antar simpul dalam graf~\cite{cormen:22:introalgo}.
-
-Metode ini sangat cocok untuk struktur berbentuk \textit{tree} seperti DOM karena mengikuti pola \textit{parent-child} secara mendalam. Pada konteks DOM, DFS dapat digunakan untuk menelusuri elemen dari \textit{node} induk ke \textit{node} anak secara bertahap hingga mencapai elemen terdalam, kemudian kembali ke \textit{node} sebelumnya untuk melanjutkan penelusuran ke cabang lain. Ilustrasi proses DFS pada graf berarah dapat dilihat pada Gambar~\ref{fig:dfs}. Oleh karena itu, DFS sering digunakan untuk eksplorasi struktur hierarkis dan graf~\cite{cormen:22:introalgo}.
-
-Pada penelitian ini, DFS digunakan untuk menelusuri elemen DOM sebagai keluaran pelengkap. DFS memproses hubungan \textit{parent-child} hingga mencapai bagian terdalam sebelum beralih ke cabang lain, sehingga sesuai untuk membentuk graf dari struktur elemen HTML. BFS digunakan pada crawling antarhalaman karena tujuan utamanya adalah menjangkau halaman-halaman dari satu URL awal secara bertingkat. Dengan demikian, kedua algoritma digunakan pada objek yang berbeda: DFS untuk elemen DOM dan BFS untuk halaman situs.
-
-\begin{figure} [H]
-	\centering  
-	\includegraphics[scale=0.65]{../Gambar/DFS.png}
-	\caption[Ilustrasi proses DFS pada graf berarah]{Ilustrasi proses DFS pada graf berarah. Sisi-sisi diklasifikasikan sesuai urutan penjelajahannya: sisi pohon diberi \textit{label} T, sisi belakang B, sisi depan F, dan sisi silang C.} 
-	\label{fig:dfs} 
 \end{figure}
 
 \section{Graphviz}
@@ -343,39 +367,29 @@ Menurut \textit{Graphviz Project}, Graphviz menyediakan berbagai algoritma \text
 \subsection{Format DOT}
 Graphviz menggunakan format DOT untuk mendefinisikan graf. DOT merupakan bahasa deskripsi graf berbasis teks yang digunakan untuk menuliskan struktur \textit{node} dan \textit{edge} secara sederhana. Melalui format ini, pengguna dapat menentukan jenis graf, nama graf, hubungan antar \textit{node}, serta atribut visual seperti \textit{label}, warna, bentuk \textit{node}, dan arah hubungan. Graf tidak berarah pada DOT didefinisikan menggunakan kata kunci {\it graph} dengan simbol --, sedangkan graf berarah didefinisikan menggunakan kata kunci {\it digraph} dengan simbol ->.
 
-Format DOT sesuai digunakan untuk merepresentasikan struktur DOM karena hubungan antar elemen HTML bersifat hierarkis dan berarah dari \textit{parent} menuju \textit{child}. Misalnya, hubungan antara elemen HTML dan \textit{head} dapat dituliskan sebagai \texttt{HTML -> head}, yang menunjukkan adanya \textit{edge} dari \textit{node} HTML menuju \textit{node} \textit{head}. Contoh penulisan struktur DOM dalam format DOT ditunjukkan pada Kode~\ref{kode:2:4:dot}, sedangkan hasil visualisasinya menggunakan Graphviz ditunjukkan pada Gambar~\ref{fig:visdot}. Dalam konteks penelitian ini, DOT digunakan sebagai format perantara untuk mengubah struktur DOM menjadi representasi graf yang kemudian dapat divisualisasikan menggunakan Graphviz.
+Sintaks DOT untuk graf berarah diawali dengan deklarasi \texttt{digraph} yang dapat diikuti nama graf, kemudian isi graf dituliskan di antara kurung kurawal. Setiap pernyataan di dalam blok dapat mendeklarasikan simpul atau sisi. Identitas simpul yang berupa teks, seperti URL path, dapat ditulis di antara tanda kutip. Operator \texttt{->} menyatakan sisi berarah dari simpul di sebelah kiri menuju simpul di sebelah kanan. Atribut sisi ditulis di dalam kurung siku sebagai pasangan nama dan nilai, sedangkan titik koma digunakan untuk memisahkan pernyataan~\cite{ellson:24:graphviz}.
 
-\begin{lstlisting}[language=html, caption=Contoh kode .dot, label=kode:2:4:dot]
-	digraph DOM {
-	node [shape=oval];
-	node1 [label="html"];
-	node2 [label="head"];
-	node1 -> node2;
-	node3 [label="title"];
-	node2 -> node3;
-	node4 [label="meta"];
-	node2 -> node4;
-	node5 [label="style"];
-	node2 -> node5;
-	node6 [label="body"];
-	node1 -> node6;
-	node7 [label="div"];
-	node6 -> node7;
-	node8 [label="h1"];
-	node7 -> node8;
-	node9 [label="p"];
-	node7 -> node9;
-	node10 [label="p"];
-	node7 -> node10;
-	node11 [label="a"];
-	node10 -> node11;
-	}
+Pada pernyataan \texttt{"/halaman/" -> "/tujuan/" [headlabel=2, weight=2];}, dua teks di dalam tanda kutip menjadi identitas simpul, operator panah menyatakan arah tautan, dan bagian dalam kurung siku menetapkan atribut sisi. Implementasi menampilkan bobot model melalui atribut \texttt{headlabel}. Atribut Graphviz \texttt{weight} digunakan dalam perhitungan tata letak sisi dan tidak menggantikan nilai bobot pada model peta situs~\cite{ellson:24:graphviz}.
+
+Pernyataan yang hanya berisi identitas simpul, seperti \texttt{"footer"}, mendeklarasikan simpul tanpa menambahkan sisi. Hal ini memungkinkan simpul tetap muncul pada graf meskipun tidak ada tautan yang tercatat darinya. Format DOT digunakan sebagai representasi perantara peta situs sebelum diproses Graphviz. Contoh DOT berarah berbobot ditunjukkan pada Kode~\ref{kode:2:4:dot}, sedangkan hasil render yang memperlihatkan path halaman dan simpul navigasi bersama ditunjukkan pada Gambar~\ref{fig:visdot}.
+
+\begin{lstlisting}[caption=Contoh format DOT peta situs berbobot, label=kode:2:4:dot]
+digraph G {
+"/pengantar-kurikulum/" -> "/pengantar-kurikulum/2/" [headlabel=1, weight=1];
+"/pengantar-kurikulum/" -> "/pengantar-kurikulum/3/" [headlabel=1, weight=1];
+"/pengantar-kurikulum/2/" -> "/pengantar-kurikulum/" [headlabel=1, weight=1];
+"/pengantar-kurikulum/2/" -> "/pengantar-kurikulum/3/" [headlabel=1, weight=1];
+"/pengantar-kurikulum/3/" -> "/pengantar-kurikulum/" [headlabel=1, weight=1];
+"/pengantar-kurikulum/3/" -> "/pengantar-kurikulum/2/" [headlabel=1, weight=1];
+"header" -> "/pengantar-kurikulum/" [headlabel=1, weight=1];
+"footer"
+}
 \end{lstlisting}
 
 \begin{figure} [H]
 	\centering  
-	\includegraphics[scale=0.55]{../Gambar/VisualisasiGraf.png}
-	\caption[Visualisasi dari format DOT dengan menggunakan Graphviz]{Visualisasi dari Kode~\ref{kode:2:4:dot} dengan format DOT dengan menggunakan Graphviz} 
+	\includegraphics[scale=0.55]{../Gambar/VisualisasiGraf2.png}
+	\caption[Visualisasi peta situs berbobot]{Hasil render Graphviz dari Kode~\ref{kode:2:4:dot}, dengan simpul path, sumber \texttt{header}/\texttt{footer}, arah tautan, dan bobot pada ujung sisi}
 	\label{fig:visdot} 
 \end{figure}
 
@@ -389,27 +403,51 @@ Format DOT sesuai digunakan untuk merepresentasikan struktur DOM karena hubungan
 
 \textit{Web crawling} adalah proses mengambil halaman web secara bertahap dengan memulai dari satu atau beberapa URL awal, membaca tautan pada halaman yang berhasil diambil, lalu menambahkan tautan yang memenuhi aturan ke frontier. Proses tersebut diulang sampai tidak ada URL yang tersisa atau batas crawling tercapai~\cite{manning:08:introir}. Berbeda dari penelusuran satu halaman, crawler perlu menyimpan URL yang menunggu diproses dan URL yang sudah pernah dikunjungi agar proses tidak berulang tanpa akhir.
 
-Pada penelitian ini, crawler menggunakan satu URL awal dan hanya mengikuti tautan dalam \textit{hostname} yang sama. Crawling juga dibatasi berdasarkan kedalaman dan jumlah halaman. Batas ini membantu menjaga agar program tetap terarah dan tidak terus mengikuti URL yang dihasilkan secara dinamis atau berulang. Sistem mengambil halaman HTML publik dan tidak menjalankan JavaScript; karena itu, tautan yang hanya muncul setelah JavaScript dijalankan tidak termasuk dalam hasil.
+Pada implementasi penelitian ini, crawler menggunakan satu URL awal dan hanya mengikuti tautan dalam \textit{hostname} yang sama. Pengguna menentukan batas kedalaman crawling dan jumlah maksimum halaman melalui CLI. URL hanya dijadwalkan jika memenuhi kedua batas tersebut. Program mengambil dokumen melalui Jsoup dan tidak menjalankan JavaScript; karena itu, tautan yang hanya muncul setelah JavaScript dijalankan tidak termasuk dalam hasil.
+
+Dalam alur tersebut, Jsoup berperan mengambil atau mem-parsing dokumen HTML dan mengekstraksi kandidat tautan, sedangkan crawler menentukan kandidat yang memenuhi kebijakan untuk dimasukkan ke frontier. Crawler kemudian mengambil halaman tujuan dan mengulangi ekstraksi sampai frontier kosong atau batas crawling tercapai. Dengan demikian, ekstraksi hyperlink merupakan salah satu tahap dalam web crawling, bukan keseluruhan proses crawling~\cite{jsoup:26:jsoup,manning:08:introir}.
+
+\subsection{Screaming Frog SEO Spider}
+Screaming Frog SEO Spider merupakan perangkat lunak perayap situs yang menelusuri URL dan menyediakan data hasil crawl untuk pemeriksaan situs. Konfigurasinya menyediakan batas jumlah URL dan kedalaman crawling, sehingga kedua parameter tersebut dapat diselaraskan dengan batas pada crawler yang dikembangkan dalam penelitian ini~\cite{sf:26:configuration}. Perangkat lunak ini digunakan sebagai alat pembanding untuk melihat kesesuaian cakupan URL, bukan sebagai acuan kebenaran mutlak seluruh halaman situs. Versi yang digunakan dan konfigurasi pengujiannya dijelaskan pada Bab~\ref{chap:implementasi-pengujian}.
+
+\subsection{Presisi dan \textit{Recall} untuk Evaluasi Cakupan URL}
+Presisi dan \textit{recall} merupakan ukuran berbasis himpunan yang digunakan untuk mengevaluasi hasil temu kembali informasi~\cite{manning:08:introir}. Presisi menunjukkan proporsi hasil yang ditemukan sistem dan juga terdapat pada himpunan acuan. \textit{Recall} menunjukkan proporsi anggota himpunan acuan yang berhasil ditemukan oleh sistem.
+
+Misalkan $P_s$ adalah himpunan URL path unik yang dihasilkan sistem dan $P_r$ adalah himpunan URL path unik pada data acuan. Irisan $P_s\cap P_r$ memuat path yang ditemukan pada kedua himpunan. Presisi dan \textit{recall} dihitung sebagai berikut:
+\begin{equation}
+    \mathrm{Presisi} = \frac{|P_s\cap P_r|}{|P_s|}, \qquad
+    \mathrm{Recall} = \frac{|P_s\cap P_r|}{|P_r|}.
+\end{equation}
+
+Presisi yang tinggi berarti sebagian besar path yang dihasilkan sistem juga ada pada himpunan acuan. \textit{Recall} yang tinggi berarti sebagian besar path pada himpunan acuan ditemukan oleh sistem. Keduanya mengukur aspek yang berbeda: sistem dapat memperoleh \textit{recall} tinggi tetapi presisi lebih rendah jika sistem menghasilkan banyak path yang tidak terdapat pada acuan. Sebaliknya, presisi tinggi tidak menjamin bahwa seluruh path dalam acuan telah ditemukan.
+
+Dalam evaluasi peta situs, kedua himpunan harus dinormalisasi dengan aturan yang sama sebelum dibandingkan. Nilainya menyatakan kesesuaian relatif terhadap himpunan acuan, bukan kebenaran mutlak cakupan seluruh situs; hasil juga dipengaruhi kelengkapan himpunan acuan. Jika simpul tujuan yang belum sempat diambil tetap dicatat dalam graf, simpul tersebut termasuk dalam himpunan path graf dan dapat memengaruhi presisi.
 
 \subsection{Tahapan dan Komponen Crawler}
 
-Pada crawler yang lebih besar, pengelolaan URL, pengambilan halaman, DNS, dan penyimpanan data dapat ditangani oleh komponen terpisah. Pada perangkat lunak ini, DNS bekerja otomatis saat Java menghubungi hostname situs. Komponen yang dirancang secara langsung meliputi \textit{frontier} untuk menyimpan URL yang menunggu diproses, pengambil halaman, parser Jsoup, dan pembentuk graf~\cite{manning:08:introir}.
+Pada crawler yang lebih besar, pengelolaan URL, pengambilan halaman, DNS, dan penyimpanan data dapat ditangani oleh komponen terpisah. Pada perangkat lunak ini, DNS bekerja otomatis saat Java menghubungi hostname situs. Secara konseptual, alur crawler mencakup \textit{frontier}, pengambil halaman, parser Jsoup, dan pembentuk graf~\cite{manning:08:introir}; dalam perangkat lunak ini, sebagian tanggung jawab tersebut digabungkan di kelas \texttt{DomTraversal}.
 
 Alur crawler dapat dijelaskan melalui tahapan berikut:
 \begin{enumerate}
-    \item \textbf{Menyiapkan URL awal.} URL masukan divalidasi, dinormalisasi, lalu dimasukkan ke \textit{URL frontier} dengan kedalaman nol.
-    \item \textbf{Memilih URL untuk diambil.} Crawler mengambil URL dari frontier, memeriksa apakah URL tersebut sudah dikunjungi, berada dalam lingkup \textit{hostname}, menggunakan HTTP atau HTTPS, dan belum melewati batas kedalaman maupun jumlah halaman.
-    \item \textbf{Memeriksa aturan akses dan mengambil halaman.} Sebelum meminta halaman, crawler memperhatikan aturan pada \texttt{robots.txt}. Permintaan dilakukan secara tertib agar tidak membebani server. Kegagalan DNS, koneksi, waktu tunggu, atau respons server dicatat; kegagalan pada satu halaman tidak harus menghentikan URL lain yang masih ada di frontier.
-    \item \textbf{Mem-parsing HTML dan mencari tautan.} Dokumen yang berhasil diambil diproses sebagai HTML. Tautan umumnya ditemukan dari elemen \texttt{a} dan atribut \texttt{href}. URL relatif diselesaikan terhadap URL halaman asal sebelum diperiksa lebih lanjut.
-    \item \textbf{Memeriksa dan menambahkan tautan.} Tautan di luar lingkup atau bukan halaman HTML tidak dimasukkan ke frontier. URL yang sudah tercatat tidak ditambahkan kembali. Tautan internal yang baru ditemukan dimasukkan ke frontier dengan kedalaman satu tingkat di bawah halaman asal.
-    \item \textbf{Memperbarui graf dan mengulangi proses.} Hubungan tautan dicatat dalam model peta situs. Langkah memilih, mengambil, dan mem-parsing halaman diulangi sampai frontier kosong atau batas yang ditetapkan tercapai.
+    \item \textbf{Menyiapkan masukan.} Pengguna memasukkan URL awal, nama dasar berkas, kedalaman crawling, dan maksimum halaman melalui CLI. URL awal dinormalisasi dan dimasukkan ke antrean FIFO.
+    \item \textbf{Memilih halaman.} Crawler mengambil URL dari bagian depan antrean selama antrean belum kosong dan jumlah halaman yang berhasil diproses belum mencapai maksimum. URL baru hanya dijadwalkan jika kedalamannya tidak melampaui batas dan jumlah URL unik yang dijadwalkan masih di bawah maksimum halaman.
+    \item \textbf{Mengambil dan mem-parsing HTML.} Jsoup mengambil dokumen; timeout permintaan ditetapkan 10.000 milidetik.
+    \item \textbf{Mengekstrak tautan.} Tautan pada \texttt{header} dan \texttt{footer} diproses terlebih dahulu; elemen tersebut kemudian dihapus sebelum tautan isi dipilih.
+    \item \textbf{Menyaring dan menormalisasi URL.} Tautan luar hostname, alamat non-HTTP, dan ekstensi berkas tertentu dilewati. Fragmen, kueri, dan garis miring terakhir dihapus sebelum deduplikasi.
+    \item \textbf{Mencatat graf dan menjadwalkan tujuan.} Tautan yang lolos dicatat sebagai simpul dan sisi. URL baru ditambahkan ke antrean jika belum pernah dijadwalkan dan batas maksimum belum tercapai.
+    \item \textbf{Menghasilkan keluaran.} Setelah antrean kosong atau batas tercapai, model graf ditulis ke DOT dan dirender menjadi PNG menggunakan Graphviz.
 \end{enumerate}
 
-Pencatatan URL yang sudah ditemukan penting karena sebuah situs dapat memiliki tautan berulang atau hubungan melingkar. Normalisasi membantu mengenali URL yang merujuk ke alamat yang sama, misalnya dengan menyelesaikan URL relatif dan mengabaikan bagian fragmen setelah tanda \texttt{\#}. Pemeriksaan URL mencegah halaman yang sama dimasukkan berkali-kali, sedangkan pemeriksaan isi halaman yang benar-benar sama meskipun URL-nya berbeda merupakan langkah tambahan yang tidak termasuk dalam lingkup sistem ini~\cite{manning:08:introir}.
+Pencatatan URL yang sudah ditemukan penting karena sebuah situs dapat memiliki tautan berulang atau hubungan melingkar. URL relatif diselesaikan oleh Jsoup; kemudian fragmen, kueri, dan garis miring terakhir dihapus sebelum URL dibandingkan. Karena normalisasi menghapus kueri, URL yang berbeda hanya pada nilai kuerinya dapat dianggap sama dan tidak dijadwalkan kembali. Pemeriksaan isi halaman yang benar-benar sama meskipun URL-nya berbeda tidak termasuk dalam lingkup sistem ini~\cite{manning:08:introir}.
+
+\subsection{User-Agent dan Timeout Permintaan}
+Permintaan HTTP dapat memuat header \texttt{User-Agent} yang memberikan informasi mengenai perangkat lunak yang mengirimkan permintaan. Informasi tersebut dapat membantu server mengenali klien atau menyesuaikan respons. Header HTTP \texttt{User-Agent} berbeda dari direktif \texttt{User-agent} pada \texttt{robots.txt}: header dikirim bersama permintaan, sedangkan direktif digunakan untuk menentukan aturan yang berlaku bagi crawler tertentu~\cite{rfc:22:http-semantics,rfc:22:robots}.
+
+Program meminta halaman menggunakan Jsoup dan mengirimkan header \texttt{User-Agent} dengan nilai \texttt{Mozilla/5.0}. Nilai ini dipilih sebagai nilai bergaya web browser dengan harapan kompatibel dengan situs yang memeriksa header tersebut, bukan karena terbukti lebih baik daripada nilai lain; penelitian ini tidak membandingkan beberapa nilai \texttt{User-Agent}. Jika nilai tidak ditetapkan secara khusus, Jsoup versi 1.17.2 tetap mengirimkan nilai bawaan yang menyerupai web browser Chrome desktop, bukan mengirim permintaan tanpa \texttt{User-Agent}. Karena itu, \texttt{Mozilla/5.0} merupakan pilihan konfigurasi dan bukan jaminan bahwa permintaan diterima. Untuk mengenali perangkat lunak pengirim secara lebih jelas, nilai \texttt{User-Agent} sebaiknya menyebut nama crawler~\cite{rfc:22:http-semantics,jsoup:23:httpconnection}. Timeout adalah batas waktu tunggu untuk satu permintaan. Batas 10 detik dipilih agar server memiliki waktu untuk mengirim halaman, tetapi program tidak menunggu terlalu lama jika server lambat atau tidak merespons. Jadi, 10 detik merupakan batas praktis untuk setiap permintaan, bukan batas waktu seluruh proses crawling~\cite{jsoup:26:jsoup}.
 
 \subsection{Robots Exclusion Protocol (robots.txt)}
 
-Berkas \texttt{robots.txt} berisi petunjuk bagi crawler mengenai bagian situs yang boleh ditelusuri atau yang diminta untuk tidak diambil. Berkas ini biasanya ditempatkan pada direktori utama situs, misalnya pada path \texttt{/robots.txt}, dan mengikuti aturan \textit{Robots Exclusion Protocol}~\cite{rfc:22:robots}. Aturan \texttt{User-agent} menentukan crawler yang dituju, sedangkan \texttt{Disallow} dan \texttt{Allow} menyatakan path yang diminta untuk tidak ditelusuri atau yang boleh diakses oleh crawler.
+Berkas \texttt{robots.txt} berisi petunjuk bagi crawler mengenai bagian situs yang boleh ditelusuri atau yang diminta untuk tidak diambil. Berkas ini biasanya ditempatkan pada direktori utama situs, misalnya pada path \texttt{/robots.txt}, dan mengikuti aturan \textit{Robots Exclusion Protocol} (REP). RFC (Request for Comments) 9309 adalah standar Internet yang menjelaskan cara crawler membaca petunjuk dalam berkas \texttt{robots.txt}~\cite{rfc:22:robots}. Aturan \texttt{User-agent} menentukan crawler yang dituju, sedangkan \texttt{Disallow} dan \texttt{Allow} menyatakan path yang diminta untuk tidak ditelusuri atau yang boleh diakses oleh crawler.
 
 Contoh berikut meminta semua crawler untuk tidak mengambil halaman yang berada di bawah path \texttt{/private/}:
 
@@ -418,34 +456,53 @@ User-agent: *
 Disallow: /private/
 \end{lstlisting}
 
-Crawler membaca aturan yang sesuai sebelum mengambil halaman dan diminta untuk mematuhinya. Namun, \texttt{robots.txt} bukan mekanisme keamanan atau pembatas akses; halaman yang disebut di dalamnya masih dapat dibuka secara langsung jika alamatnya diketahui~\cite{rfc:22:robots}. Dalam rancangan penelitian ini, crawler memeriksa aturan tersebut sebelum meminta halaman.
+Crawler pada umumnya membaca aturan yang sesuai sebelum mengambil halaman dan diminta untuk mematuhinya. Namun, \texttt{robots.txt} bukan mekanisme keamanan atau pembatas akses; halaman yang disebut di dalamnya masih dapat dibuka secara langsung jika alamatnya diketahui~\cite{rfc:22:robots}. Implementasi penelitian ini mengambil \texttt{/robots.txt} dari alamat root berdasarkan skema dan hostname URL awal, membaca direktif \texttt{Disallow} untuk grup \texttt{User-agent: *}, lalu membandingkannya dengan awalan path URL. URL awal yang cocok tidak diproses, sedangkan tautan yang cocok tidak dimasukkan ke graf atau antrean. Parser ini belum menerapkan direktif \texttt{Allow}, \texttt{Crawl-delay}, aturan \texttt{User-agent} khusus, atau seluruh semantik pola. Jika berkas tidak ditemukan atau tidak dapat diakses, crawling tetap dilanjutkan tanpa aturan yang terbaca.
 
-\subsection{Politeness, Robustness, dan Batas Crawler}
+Dukungan yang terbatas ini dipilih karena tujuan utama perangkat lunak adalah membuat visualisasi peta situs, bukan menyediakan parser lengkap \texttt{robots.txt}. Pencocokan awalan untuk direktif \texttt{Disallow} menjadi penyaringan dasar agar crawler melewati path yang diminta untuk tidak ditelusuri. Sebaliknya, dukungan penuh perlu menangani aturan \texttt{Allow} dan \texttt{Disallow} secara bersama, termasuk karakter khusus \texttt{*}, penanda akhir pola \texttt{\$}, pengodean persen pada URL, serta pemilihan aturan dengan kecocokan paling spesifik ketika aturan bertumpang tindih. Kerumitan pencocokan tersebut tidak hanya muncul karena penambahan \texttt{Allow}; aturan \texttt{Disallow} juga mengikuti semantik pencocokan protokol. Oleh sebab itu, pencocokan awalan yang digunakan dalam penelitian ini merupakan penyederhanaan, bukan implementasi penuh RFC 9309, sehingga hasil penyaringan dapat berbeda dari crawler yang mendukung seluruh spesifikasi~\cite{rfc:22:robots}.
 
-Crawler perlu mengambil halaman dengan cara yang sopan dan tetap dapat menangani masalah jaringan. Manning, Raghavan, dan Schütze menjelaskan bahwa crawler perlu mematuhi aturan yang diberikan situs dan mengatur permintaan agar satu server tidak menerima terlalu banyak permintaan dalam waktu singkat~\cite{manning:08:introir}. Dalam rancangan penelitian ini, crawler memeriksa \texttt{robots.txt}, memproses satu URL pada satu waktu, dan memberi jeda antarpermintaan ke \textit{hostname} yang sama. Besar jeda ditetapkan dan dicatat pada konfigurasi pengujian.
+\subsection{Politeness dan Batas Crawler}
 
-Koneksi yang gagal, halaman yang tidak ditemukan, format respons yang bukan HTML, dan waktu tunggu yang habis merupakan kondisi yang perlu ditangani. Sistem mencatat URL yang gagal dan alasannya, kemudian dapat melanjutkan penelusuran URL lain yang masih berada dalam batas. Batas jumlah halaman dan kedalaman juga membantu mengurangi risiko terjebak pada kumpulan URL yang tidak habis, misalnya tautan kalender atau parameter pencarian yang terus menghasilkan alamat baru.
+Crawler sebaiknya mematuhi aturan situs dan mengatur permintaan agar satu server tidak menerima terlalu banyak permintaan dalam waktu singkat~\cite{manning:08:introir}. Implementasi penelitian ini memproses satu URL pada satu waktu dan menerapkan sebagian direktif \texttt{Disallow} dari \texttt{robots.txt}, tetapi belum menerapkan \texttt{Crawl-delay} atau jeda antarpermintaan. Karena dukungan parser belum mencakup seluruh semantik protokol, pengujian publik tetap dibatasi pada situs latihan atau situs yang telah memberi izin, dengan kedalaman dan maksimum halaman yang rendah.
 
-\subsection{Peta Situs sebagai Graf Berarah Berbobot}
-\label{sec:peta-situs}
+Batas jumlah halaman dan kedalaman membantu membatasi penelusuran pada situs yang memiliki banyak tautan atau alamat yang terus berubah, misalnya tautan kalender atau parameter pencarian.
 
-Untuk menggambarkan hubungan tautan dalam situs, digunakan graf berarah berbobot $G=(V,E,w)$. Simpul $V$ berupa \textit{URL path} halaman yang ditemukan serta dua simpul khusus, yaitu \texttt{header} dan \texttt{footer}. Sisi berarah $(u,v)$ dibuat apabila terdapat tautan dari bagian yang direpresentasikan oleh $u$ menuju halaman $v$. Bobot $w(u,v)$ menyatakan banyaknya tautan yang ditemukan dari sumber $u$ ke tujuan $v$. Jika beberapa tautan yang sama ditemukan, bobotnya dijumlahkan.
+Prinsip pada subbab ini menjadi landasan untuk memahami crawler. Implementasi membatasi penjadwalan URL berdasarkan kedalaman crawling dan jumlah maksimum halaman melalui CLI serta menerapkan direktif \texttt{Disallow} untuk \texttt{User-agent: *} dengan pencocokan awalan path. Dukungan \texttt{robots.txt} belum penuh dan jeda antarpermintaan belum diterapkan; rincian batas implementasi dijelaskan pada Bab~\ref{chap:implementasi-pengujian}.
 
-Tautan pada isi halaman dicatat dari simpul halaman asal. Sebaliknya, tautan di dalam elemen \texttt{header} dan \texttt{footer} dicatat dari simpul khusus masing-masing, bukan diulang sebagai tautan isi pada setiap halaman. Banyak situs menampilkan navigasi header atau footer yang sama di berbagai halaman. Pemisahan ini mengurangi sisi berulang yang dapat membuat graf tampak padat dan membantu pembaca membedakan tautan isi dari navigasi bersama. Peta situs menunjukkan struktur tautan yang ditemukan, tetapi tidak dengan sendirinya membuktikan bahwa suatu tautan salah; tautan yang tampak tidak biasa perlu diperiksa kembali pada halaman sumber.
 
-\subsection{Wget}
 
-GNU Wget adalah program baris perintah untuk mengunduh berkas dari web tanpa perlu interaksi terus-menerus dari pengguna. Wget mendukung protokol HTTP, HTTPS, dan FTP. Selain mengunduh satu berkas, Wget dapat mengambil halaman secara rekursif dengan mengikuti tautan pada halaman HTML dan CSS. Untuk halaman web, penelusuran rekursif Wget berjalan dengan BFS, yaitu mengambil halaman berdasarkan tingkat kedalaman. Wget juga dapat menyimpan salinan halaman dan berkas pendukungnya agar dapat dibuka secara lokal~\cite{gnu:24:wget}.
 
-Perintah berikut menunjukkan contoh penggunaan Wget untuk mengambil halaman situs:
 
-\begin{lstlisting}[caption=Contoh pengambilan halaman situs menggunakan Wget]
-wget --mirror --level=2 --wait=1 --convert-links --adjust-extension --page-requisites --no-parent https://informatika.unpar.ac.id
-\end{lstlisting}
+\section{Analisis dan Pemodelan Sistem}
+Bagian ini menjelaskan konsep rekayasa kebutuhan, kualitas perangkat lunak, pemodelan dengan UML, serta penguraian sistem menjadi komponen. Konsep-konsep ini menjadi dasar untuk menganalisis kebutuhan dan menyajikan rancangan sistem pada Bab~\ref{chap:analisis}.
 
-Pada perintah tersebut, \texttt{--mirror} mengaktifkan pengambilan rekursif dan pencatatan waktu perubahan berkas. Karena opsi ini secara bawaan menelusuri tanpa batas kedalaman, \texttt{--level=2} membatasi penelusuran hingga dua tingkat. Opsi \texttt{--wait=1} memberi jeda satu detik antarpermintaan. Opsi \texttt{--page-requisites} mengambil berkas pendukung seperti gambar dan lembar gaya, sedangkan \texttt{--convert-links} menyesuaikan tautan agar mengarah ke salinan lokal. Opsi \texttt{--adjust-extension} menambahkan ekstensi yang sesuai pada berkas HTML, dan \texttt{--no-parent} mencegah penelusuran naik ke direktori induk~\cite{gnu:24:wget}.
+\subsection{Rekayasa Kebutuhan Perangkat Lunak}
+Rekayasa kebutuhan mencakup proses mengidentifikasi, menganalisis, mendokumentasikan, memvalidasi, dan mengelola kebutuhan selama siklus hidup sistem. Kebutuhan yang dirumuskan perlu menyatakan layanan yang diperlukan pemangku kepentingan serta batasan yang harus dipenuhi. Spesifikasi kebutuhan menjadi dasar untuk menilai apakah rancangan dan hasil sistem sesuai dengan tujuan yang telah ditetapkan~\cite{iso:18:29148}.
 
-Pengambilan rekursif dapat menghasilkan banyak berkas, sehingga batas kedalaman dan jeda permintaan perlu disesuaikan dengan kebutuhan serta aturan situs. Wget bukan perangkat lunak yang digunakan dalam penelitian ini; perangkat lunak penelitian menggunakan Java dan Jsoup untuk mengumpulkan tautan dan membentuk peta situs.
+\subsection{Batas Sistem, Asumsi, dan Kendala}
+\label{subsec:system-boundaries}
+Batas sistem menetapkan fungsi dan tanggung jawab yang termasuk di dalam sistem serta membedakannya dari aktor, layanan, atau lingkungan eksternal. Asumsi adalah kondisi konteks yang diterima sebagai dasar analisis, tetapi tidak selalu dapat dikendalikan oleh sistem. Kendala membatasi pilihan solusi atau cara sistem dioperasikan. Pencatatan batas, asumsi, dan kendala secara eksplisit membantu menjaga lingkup tetap jelas serta membuat kebutuhan dapat ditinjau dan diverifikasi~\cite{iso:18:29148}.
+
+\subsection{Kebutuhan Fungsional dan Non-Fungsional}
+Kebutuhan fungsional menyatakan layanan atau perilaku yang harus disediakan sistem, termasuk respons terhadap masukan dan kondisi tertentu. Kebutuhan non-fungsional menyatakan kualitas, batasan, atau kondisi operasi yang harus dipenuhi ketika layanan tersebut diberikan. Batasan lingkup, protokol yang didukung, dan waktu respons dapat dirumuskan sebagai persyaratan yang dapat diperiksa dalam analisis dan pengujian~\cite{iso:18:29148}.
+
+\subsection{Kualitas Perangkat Lunak}
+Model kualitas produk perangkat lunak menyediakan karakteristik dan subkarakteristik sebagai acuan untuk merumuskan, mengukur, dan mengevaluasi kualitas sistem~\cite{iso:23:25010}. Kriteria yang dipilih perlu disesuaikan dengan tujuan dan konteks sistem. Pada perangkat lunak ini, kriteria seperti kemudahan penggunaan, kinerja, keandalan, akurasi, kemudahan pemeliharaan, kompatibilitas, portabilitas, dan keterbacaan visual dapat diturunkan menjadi ukuran atau kondisi yang dapat diperiksa. Istilah tersebut tidak selalu sama dengan nama karakteristik dalam model standar. Pembatasan lingkup crawling merupakan batasan operasional; dukungan \texttt{robots.txt} terbatas pada direktif \texttt{Disallow} untuk \texttt{User-agent: *}, sedangkan \texttt{Allow} dan jeda permintaan belum diterapkan.
+
+\subsection{Pemodelan Sistem dengan UML}
+\textit{Unified Modeling Language} (UML) adalah bahasa pemodelan visual untuk menyajikan aspek struktur dan perilaku suatu sistem. Diagram UML memberikan sudut pandang yang berbeda terhadap sistem, sehingga satu diagram tidak harus menjelaskan seluruh rincian sekaligus~\cite{omg:17:uml}.
+
+\subsection{Arsitektur dan Komponen Sistem}
+Arsitektur sistem menjelaskan organisasi unsur-unsur sistem, hubungan di antaranya, serta sudut pandang yang digunakan untuk menyampaikan rancangan kepada pemangku kepentingan. Penguraian ke dalam komponen dengan tanggung jawab yang jelas membantu memisahkan fungsi, menjelaskan aliran antarkomponen, dan mendukung pengembangan serta pemeliharaan sistem~\cite{iso:22:42010}.
+
+\subsection{Masukan, Proses, dan Keluaran Sistem}
+Analisis masukan dan keluaran mengidentifikasi data yang diberikan pengguna atau komponen lain, proses yang mengolah data tersebut, serta hasil yang harus disediakan sistem. Analisis ini juga mencatat format masukan yang diterima dan keluaran yang dihasilkan, sehingga fungsi dan batas sistem dapat dirumuskan secara lengkap~\cite{iso:18:29148}.
+
+\subsection{Antarmuka Baris Perintah (CLI)}
+\label{subsec:cli}
+\textit{Command-Line Interface} (CLI) adalah antarmuka berbasis teks yang memungkinkan pengguna berinteraksi dengan program melalui terminal. Pengguna memasukkan perintah atau nilai melalui papan ketik, kemudian program menampilkan respons dalam bentuk teks. Berbeda dengan \textit{Graphical User Interface} (GUI), CLI tidak mengandalkan komponen visual seperti tombol, ikon, atau menu.
+
+Pada perangkat lunak penelitian ini, interaksi CLI dilakukan melalui prompt di terminal. Program meminta URL awal, nama dasar berkas keluaran, kedalaman crawling, dan maksimum halaman. Nilai bawaan dan aturan validasi masukan dijelaskan pada Bab~\ref{chap:implementasi-pengujian}. Setelah crawling selesai, program menampilkan ringkasan graf pada terminal dan menghasilkan berkas DOT serta gambar PNG.
+
 
 %\\subsection{Tabel}  
 %Berikut adalah contoh pembuatan tabel. 

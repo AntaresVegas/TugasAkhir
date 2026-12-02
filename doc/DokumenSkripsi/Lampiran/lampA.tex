@@ -1,46 +1,21 @@
-%versi 3 (18-12-2016)
-\chapter{Kode Program}
-\label{lamp:A}
+%versi 2
+\chapter{Kode Sumber}
+\label{lamp:kode-sumber}
 
-%terdapat 2 cara untuk memasukkan kode program
-% 1. menggunakan perintah \lstinputlisting (kode program ditempatkan di folder yang sama dengan file ini)
-% 2. menggunakan environment lstlisting (kode program dituliskan di dalam file ini)
-% Perhatikan contoh yang diberikan!!
-%
-% untuk keduanya, ada parameter yang harus diisi:
-% - language: bahasa dari kode program (pilihan: Java, C, C++, PHP, Matlab, C#, HTML, R, Python, SQL, dll)
-% - caption: nama file dari kode program yang akan ditampilkan di dokumen akhir
-%
-% Perhatian: Abaikan warning tentang textasteriskcentered!!
-%
+Lampiran ini memuat kode sumber implementasi perangkat lunak. Berkas \texttt{MyCode.java} merupakan kode templat dan tidak disertakan. Kode sumber perangkat lunak disajikan berdasarkan berkas berikut.
 
-
-\begin{lstlisting}[language=Java, caption=MyCode.c]
-
-// This does not make algorithmic sense, 
-// but it shows off significant programming characters.
-
-#include<stdio.h>
-
-void myFunction( int input, float* output ) {
-	switch ( array[i] ) {
-		case 1: // This is silly code
-			if ( a >= 0 || b <= 3 && c != x )
-				*output += 0.005 + 20050;
-			char = 'g';
-			b = 2^n + ~right_size - leftSize * MAX_SIZE;
-			c = (--aaa + &daa) / (bbb++ - ccc % 2 );
-			strcpy(a,"hello $@?"); 
-	}
-	count = ~mask | 0x00FF00AA;
-}
-
-// Fonts for Displaying Program Code in LATEX
-// Adrian P. Robson, nepsweb.co.uk
-// 8 October 2012
-// http://nepsweb.co.uk/docs/progfonts.pdf
-
-\end{lstlisting}
-
-\lstinputlisting[language=Java, caption=MyCode.java]{./Lampiran/MyCode.java} 
-
+\lstinputlisting[language=Java, caption={Kode sumber App.java}, label=kode:lamp:app]{./Lampiran/App.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber DomTraversal.java}, label=kode:lamp:dom-traversal]{./Lampiran/DomTraversal.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber DotGenerator.java}, label=kode:lamp:dot-generator]{./Lampiran/DotGenerator.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber GraphEdge.java}, label=kode:lamp:graph-edge]{./Lampiran/GraphEdge.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber GraphModel.java}, label=kode:lamp:graph-model]{./Lampiran/GraphModel.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber GraphNode.java}, label=kode:lamp:graph-node]{./Lampiran/GraphNode.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber GraphVisualizer.java}, label=kode:lamp:graph-visualizer]{./Lampiran/GraphVisualizer.java}
+\clearpage
+\lstinputlisting[language=Java, caption={Kode sumber VisualizationController.java}, label=kode:lamp:visualization-controller]{./Lampiran/VisualizationController.java}
